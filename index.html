@@ -1,0 +1,1858 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Монополия — Премиум</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-400-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/inter@latest/latin-700-normal.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/fontsource/fonts/playfair-display@latest/latin-700-normal.css">
+<style>
+:root{
+  --bg1:#0a0a0f;--bg2:#1a1a2e;--bg3:#16213e;
+  --accent1:#FFD700;--accent2:#FFA500;--accent3:#FF8C00;
+  --text:#F5F5F5;--text-dim:#b8b8c8;
+  --glass-bg:rgba(255,255,255,0.05);
+  --glass-border:rgba(255,215,0,0.3);
+  --danger:#ff3355;--success:#00ff88;
+  --star-hue:45;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;font-family:'Inter',sans-serif;color:var(--text);user-select:none}
+body{background:linear-gradient(135deg,var(--bg1) 0%,var(--bg2) 50%,var(--bg3) 100%);background-attachment:fixed}
+h1,h2,h3{font-family:'Playfair Display',serif;font-weight:700;letter-spacing:.5px}
+button{font-family:inherit;cursor:pointer;border:none;outline:none;color:inherit}
+input,select,textarea{font-family:inherit;color:inherit;background:transparent;border:none;outline:none}
+
+#bgCanvas{position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.85}
+
+.glass{
+  background:rgba(20,20,35,0.55);
+  backdrop-filter:blur(25px) saturate(180%) brightness(110%);
+  -webkit-backdrop-filter:blur(25px) saturate(180%) brightness(110%);
+  border:1px solid var(--glass-border);
+  border-radius:20px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.37),inset 0 1px 0 rgba(255,255,255,0.15);
+  position:relative;z-index:2;
+}
+.glass:hover{background:rgba(20,20,35,0.65)}
+
+.btn{
+  padding:14px 24px;border-radius:14px;font-weight:700;font-size:15px;
+  background:linear-gradient(135deg,var(--accent1),var(--accent3));
+  color:#1a1a2e;letter-spacing:.5px;
+  box-shadow:0 4px 16px rgba(255,215,0,0.3),inset 0 1px 0 rgba(255,255,255,0.4);
+  transition:all .25s cubic-bezier(.34,1.56,.64,1);
+  min-height:48px;position:relative;z-index:2;
+}
+.btn:hover{transform:translateY(-2px) scale(1.03);box-shadow:0 8px 24px rgba(255,215,0,0.5)}
+.btn:active{transform:scale(.96)}
+.btn.secondary{background:rgba(255,255,255,0.08);color:var(--text);border:1px solid rgba(255,255,255,0.2);box-shadow:none}
+.btn.secondary:hover{background:rgba(255,255,255,0.15)}
+.btn.danger{background:linear-gradient(135deg,#ff3355,#cc0033);color:#fff}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--glass-border)}
+.btn.small{padding:8px 14px;font-size:13px;min-height:36px}
+.btn:disabled{opacity:.4;cursor:not-allowed;transform:none !important}
+
+.screen{position:fixed;inset:0;display:none;flex-direction:column;padding:20px;overflow-y:auto;z-index:1}
+.screen.active{display:flex;animation:screenIn .5s cubic-bezier(.25,.1,.25,1) forwards}
+@keyframes screenIn{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+
+#menu{align-items:center;justify-content:center;gap:30px}
+.logo-wrap{text-align:center;animation:logoIn 1s cubic-bezier(.34,1.56,.64,1);position:relative;z-index:2}
+@keyframes logoIn{from{opacity:0;transform:scale(.7) rotate(-5deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+.logo{
+  font-size:clamp(48px,10vw,96px);
+  background:linear-gradient(135deg,var(--accent1),var(--accent2),var(--accent3));
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 4px 20px rgba(255,215,0,0.4));
+  letter-spacing:4px;
+}
+.logo-sub{color:var(--text-dim);font-size:14px;letter-spacing:8px;margin-top:8px;text-transform:uppercase}
+.menu-buttons{display:flex;flex-direction:column;gap:14px;width:min(340px,90%);position:relative;z-index:2}
+.menu-buttons .btn{animation:btnIn .6s cubic-bezier(.34,1.56,.64,1) backwards}
+.menu-buttons .btn:nth-child(1){animation-delay:.2s}
+.menu-buttons .btn:nth-child(2){animation-delay:.3s}
+.menu-buttons .btn:nth-child(3){animation-delay:.4s}
+.menu-buttons .btn:nth-child(4){animation-delay:.5s}
+@keyframes btnIn{from{opacity:0;transform:translateY(20px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+
+#lobby{align-items:center;justify-content:flex-start;padding-top:30px}
+.lobby-card{width:min(800px,100%);padding:24px;animation:modalIn .5s cubic-bezier(.34,1.56,.64,1)}
+@keyframes modalIn{from{opacity:0;transform:scale(.9) translateY(30px)}to{opacity:1;transform:scale(1) translateY(0)}}
+.lobby-title{font-size:28px;text-align:center;margin-bottom:16px;background:linear-gradient(135deg,var(--accent1),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
+
+.room-section{padding:16px;background:rgba(255,255,255,0.03);border-radius:14px;margin-bottom:16px;border:1px solid rgba(255,255,255,0.08)}
+.room-code-display{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.room-code{font-family:monospace;font-size:28px;font-weight:700;letter-spacing:4px;color:var(--accent1);padding:8px 16px;background:rgba(0,0,0,0.3);border-radius:10px;border:1px dashed var(--glass-border)}
+.room-status{font-size:12px;color:var(--text-dim);margin-top:6px}
+.room-status.online{color:var(--success)}
+
+.tabs{display:flex;gap:4px;margin-bottom:16px;background:rgba(0,0,0,0.2);border-radius:12px;padding:4px;overflow-x:auto}
+.tab{flex:1;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;color:var(--text-dim);cursor:pointer;transition:all .2s;white-space:nowrap;text-align:center;min-width:80px}
+.tab.active{background:linear-gradient(135deg,var(--accent1),var(--accent3));color:#1a1a2e;box-shadow:0 2px 8px rgba(255,215,0,0.3)}
+.tab-content{display:none;animation:fadeIn .3s}
+.tab-content.active{display:block}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+.lobby-section{margin-bottom:18px}
+.lobby-section h3{font-size:13px;text-transform:uppercase;letter-spacing:2px;color:var(--text-dim);margin-bottom:10px;font-family:'Inter',sans-serif;font-weight:700}
+
+.player-add{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.player-add input[type="text"]{flex:1;min-width:120px;padding:12px 16px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:12px;color:var(--text);font-size:15px}
+.player-add input[type="number"]{width:70px;padding:12px 8px;background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);border-radius:12px;color:var(--text);font-size:15px;text-align:center;-moz-appearance:textfield}
+.player-add input[type="number"]::-webkit-outer-spin-button,.player-add input[type="number"]::-webkit-inner-spin-button{-webkit-appearance:none}
+.player-add input:focus{border-color:var(--accent1);background:rgba(255,255,255,0.1)}
+.color-pick{display:flex;gap:6px;align-items:center}
+.color-dot{width:30px;height:30px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s}
+.color-dot:hover{transform:scale(1.15)}
+.color-dot.selected{border-color:#fff;box-shadow:0 0 12px currentColor}
+
+.players-list{display:flex;flex-direction:column;gap:8px;max-height:220px;overflow-y:auto;padding-right:4px}
+.player-item{display:flex;align-items:center;gap:10px;padding:10px 14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);border-radius:12px;animation:cardIn .4s cubic-bezier(.34,1.56,.64,1) backwards}
+@keyframes cardIn{from{opacity:0;transform:translateX(-20px)}to{opacity:1;transform:translateX(0)}}
+.player-avatar{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#1a1a2e;font-size:15px;flex-shrink:0}
+.player-info{flex:1;min-width:0}
+.player-name{font-weight:600;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-age{font-size:11px;color:var(--text-dim);margin-top:2px}
+.player-remove{background:transparent;color:var(--danger);font-size:20px;padding:4px 10px;border-radius:8px}
+.player-remove:hover{background:rgba(255,51,85,0.15)}
+
+.option-row{display:flex;gap:8px;flex-wrap:wrap}
+.option-card{flex:1;min-width:110px;padding:14px;text-align:center;cursor:pointer;background:rgba(255,255,255,0.04);border:2px solid rgba(255,255,255,0.1);border-radius:14px;transition:all .25s cubic-bezier(.34,1.56,.64,1)}
+.option-card:hover{transform:translateY(-3px)}
+.option-card.selected{border-color:var(--accent1);background:rgba(255,215,0,0.08);box-shadow:0 0 20px rgba(255,215,0,0.2)}
+.option-card .label{font-weight:700;font-size:14px;margin-bottom:3px}
+.option-card .sub{font-size:11px;color:var(--text-dim)}
+
+.toggle{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:12px;margin-bottom:6px;gap:10px}
+.toggle-label{font-size:13px;flex:1}
+.switch{position:relative;width:46px;height:24px;background:rgba(255,255,255,0.15);border-radius:12px;cursor:pointer;transition:all .3s;flex-shrink:0}
+.switch::after{content:'';position:absolute;top:2px;left:2px;width:20px;height:20px;background:#fff;border-radius:50%;transition:all .3s cubic-bezier(.34,1.56,.64,1)}
+.switch.on{background:linear-gradient(135deg,var(--accent1),var(--accent3))}
+.switch.on::after{left:24px}
+
+/* Chat */
+.chat-panel{display:flex;flex-direction:column;height:320px;background:rgba(0,0,0,0.25);border-radius:14px;border:1px solid rgba(255,255,255,0.08);overflow:hidden}
+.chat-header{padding:10px 14px;background:rgba(255,255,255,0.04);border-bottom:1px solid rgba(255,255,255,0.08);font-weight:700;font-size:13px;display:flex;justify-content:space-between;align-items:center}
+.chat-messages{flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:6px}
+.chat-msg{padding:6px 10px;border-radius:10px;background:rgba(255,255,255,0.04);font-size:13px;max-width:85%;word-wrap:break-word;animation:msgIn .3s}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+.chat-msg.self{align-self:flex-end;background:rgba(255,215,0,0.15);border:1px solid rgba(255,215,0,0.3)}
+.chat-msg.system{align-self:center;background:rgba(100,100,255,0.1);color:var(--text-dim);font-style:italic;font-size:12px}
+.chat-msg-author{font-weight:700;font-size:11px;margin-bottom:2px;opacity:.8}
+.chat-input-row{display:flex;gap:6px;padding:8px;background:rgba(0,0,0,0.2);border-top:1px solid rgba(255,255,255,0.08)}
+.chat-input-row input{flex:1;padding:8px 12px;background:rgba(255,255,255,0.06);border-radius:10px;font-size:13px}
+.chat-input-row button{padding:8px 12px;font-size:13px;min-height:auto}
+.emoji-btn{font-size:18px;padding:8px;background:rgba(255,255,255,0.06);border-radius:10px}
+.emoji-picker{position:absolute;bottom:60px;right:10px;background:rgba(20,20,35,0.95);backdrop-filter:blur(20px);border:1px solid var(--glass-border);border-radius:14px;padding:10px;display:none;grid-template-columns:repeat(6,1fr);gap:4px;z-index:50;max-width:280px}
+.emoji-picker.show{display:grid}
+.emoji-picker span{font-size:22px;cursor:pointer;padding:4px;border-radius:6px;text-align:center;transition:all .15s}
+.emoji-picker span:hover{background:rgba(255,255,255,0.1);transform:scale(1.2)}
+
+/* Settings */
+#settings{align-items:center;justify-content:flex-start;padding-top:30px}
+.settings-card{width:min(700px,100%);padding:24px}
+.theme-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:10px}
+.theme-preview{aspect-ratio:1;border-radius:14px;cursor:pointer;border:2px solid transparent;transition:all .3s;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.8)}
+.theme-preview:hover{transform:scale(1.05)}
+.theme-preview.selected{border-color:#fff;box-shadow:0 0 20px currentColor}
+.bg-anim-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.bg-anim-preview{aspect-ratio:16/10;border-radius:14px;cursor:pointer;border:2px solid transparent;transition:all .3s;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:10px;font-size:12px;font-weight:700;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,0.8);position:relative;overflow:hidden}
+.bg-anim-preview:hover{transform:scale(1.05)}
+.bg-anim-preview.selected{border-color:#fff;box-shadow:0 0 20px currentColor}
+.bg-anim-preview .anim-icon{font-size:26px;margin-bottom:4px}
+
+.lang-select,.sound-row{padding:12px 14px;background:rgba(255,255,255,0.04);border-radius:12px;margin-bottom:8px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.lang-select select{padding:8px 12px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.15);border-radius:10px;color:var(--text);font-size:14px}
+.volume-slider{flex:1;max-width:200px;-webkit-appearance:none;height:6px;background:rgba(255,255,255,0.15);border-radius:3px;outline:none}
+.volume-slider::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;background:linear-gradient(135deg,var(--accent1),var(--accent3));border-radius:50%;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,0.4)}
+
+/* Game */
+#game{padding:0;overflow:hidden}
+.game-layout{display:grid;grid-template-columns:1fr 300px;grid-template-rows:1fr auto;height:100%;gap:8px;padding:8px;position:relative;z-index:2}
+.board-wrap{position:relative;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.board{
+  position:relative;aspect-ratio:1;
+  width:min(100%, calc(100vh - 180px));
+  max-width:700px;
+  background:linear-gradient(135deg,rgba(10,10,15,0.85),rgba(26,26,46,0.85));
+  border:4px solid transparent;
+  border-image:linear-gradient(135deg,var(--accent1),var(--accent3)) 1;
+  border-radius:16px;
+  box-shadow:0 0 40px rgba(255,215,0,0.2),inset 0 0 60px rgba(0,0,0,0.5);
+  backdrop-filter:blur(8px);
+}
+.board-center{position:absolute;top:15%;left:15%;right:15%;bottom:15%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none}
+.board-logo{font-family:'Playfair Display',serif;font-size:clamp(22px,3.5vw,42px);background:linear-gradient(135deg,var(--accent1),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 2px 10px rgba(255,215,0,0.3));animation:logoPulse 4s ease-in-out infinite}
+@keyframes logoPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+
+.cell{position:absolute;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.15);backdrop-filter:blur(6px);display:flex;flex-direction:column;padding:2px;font-size:8px;overflow:hidden;transition:all .2s}
+.cell.corner{background:rgba(255,255,255,0.08)}
+.cell-name{font-size:7px;line-height:1.1;font-weight:600;text-align:center;padding:1px;flex:1;display:flex;align-items:center;justify-content:center;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,0.8)}
+.cell-price{font-size:8px;text-align:center;color:var(--accent1);font-weight:700;padding:1px}
+.cell-color{height:14%;min-height:6px;width:100%}
+.cell-tokens{position:absolute;inset:0;pointer-events:none}
+
+.token{position:absolute;width:14px;height:14px;border-radius:50%;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,0.6),0 0 8px currentColor;transition:all .25s cubic-bezier(.34,1.56,.64,1);z-index:10;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:700;color:#1a1a2e}
+
+.side-panel{display:flex;flex-direction:column;gap:8px;overflow-y:auto;padding:8px;position:relative;z-index:2}
+.player-card{padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);transition:all .3s;position:relative;backdrop-filter:blur(10px)}
+.player-card.active{border-color:var(--accent1);box-shadow:0 0 20px rgba(255,215,0,0.3);animation:activePulse 2s ease-in-out infinite}
+@keyframes activePulse{0%,100%{box-shadow:0 0 20px rgba(255,215,0,0.3)}50%{box-shadow:0 0 30px rgba(255,215,0,0.5)}}
+.player-card.bankrupt{opacity:.4;filter:grayscale(1)}
+.player-card-top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.player-card-avatar{width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;color:#1a1a2e;font-size:13px;flex-shrink:0}
+.player-card-name{font-weight:700;font-size:13px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.player-card-cash{font-size:16px;font-weight:700;background:linear-gradient(135deg,var(--success),#00cc66);-webkit-background-clip:text;background-clip:text;color:transparent}
+.player-card-cash.negative{background:linear-gradient(135deg,var(--danger),#cc0033);-webkit-background-clip:text;background-clip:text;color:transparent}
+.player-props{display:flex;flex-wrap:wrap;gap:2px;margin-top:4px}
+.prop-dot{width:10px;height:10px;border-radius:2px;border:1px solid rgba(255,255,255,0.3);position:relative}
+
+.bottom-bar{grid-column:1/3;padding:10px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-radius:16px;background:rgba(255,255,255,0.05);backdrop-filter:blur(20px);border:1px solid rgba(255,255,255,0.1);position:relative;z-index:2}
+.dice-area{display:flex;gap:8px;align-items:center;perspective:600px}
+.dice{
+  width:50px;height:50px;border-radius:12px;
+  background:linear-gradient(135deg,#fff,#e0e0e0);
+  display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);
+  padding:6px;gap:2px;
+  box-shadow:0 4px 12px rgba(0,0,0,0.4),inset 0 1px 0 rgba(255,255,255,0.8),0 0 0 1px rgba(0,0,0,0.1);
+  transform-style:preserve-3d;
+}
+.dice.rolling{animation:diceRoll 1.5s cubic-bezier(.25,.1,.25,1)}
+@keyframes diceRoll{
+  0%{transform:rotateX(0) rotateY(0) rotateZ(0) scale(1)}
+  15%{transform:rotateX(180deg) rotateY(90deg) rotateZ(45deg) scale(1.15)}
+  30%{transform:rotateX(360deg) rotateY(180deg) rotateZ(90deg) scale(0.95)}
+  45%{transform:rotateX(540deg) rotateY(270deg) rotateZ(135deg) scale(1.1)}
+  60%{transform:rotateX(680deg) rotateY(340deg) rotateZ(170deg) scale(0.98)}
+  75%{transform:rotateX(710deg) rotateY(355deg) rotateZ(178deg) scale(1.05)}
+  100%{transform:rotateX(720deg) rotateY(360deg) rotateZ(180deg) scale(1)}
+}
+.dice.landed{animation:diceLand .4s cubic-bezier(.34,1.56,.64,1)}
+@keyframes diceLand{
+  0%{transform:scale(1);box-shadow:0 4px 12px rgba(0,0,0,0.4)}
+  30%{transform:scale(1.15);box-shadow:0 12px 24px rgba(255,215,0,0.5)}
+  60%{transform:scale(0.95);box-shadow:0 2px 6px rgba(0,0,0,0.3)}
+  100%{transform:scale(1);box-shadow:0 4px 12px rgba(0,0,0,0.4)}
+}
+.dice-cell{background:transparent;border-radius:50%}
+.dice-cell.dot{background:radial-gradient(circle at 30% 30%,#333,#000);box-shadow:inset 0 1px 2px rgba(255,255,255,0.2)}
+.dice.special{background:linear-gradient(135deg,var(--accent1),var(--accent3))}
+.dice.special .dice-cell.dot{background:radial-gradient(circle at 30% 30%,#1a1a2e,#000)}
+
+.turn-info{flex:1;min-width:120px}
+.turn-info .label{font-size:11px;color:var(--text-dim);text-transform:uppercase;letter-spacing:1px}
+.turn-info .name{font-size:16px;font-weight:700}
+.turn-info .status{font-size:11px;color:var(--text-dim);margin-top:2px}
+
+.game-top-bar{position:absolute;top:8px;right:8px;display:flex;gap:6px;z-index:5}
+.game-top-bar .btn{padding:8px 12px;font-size:13px;min-height:36px}
+
+/* In-game chat floating */
+.ingame-chat{position:fixed;bottom:10px;right:10px;width:320px;max-width:90vw;height:400px;max-height:70vh;z-index:60;display:none;flex-direction:column;border-radius:16px;overflow:hidden;animation:slideUp .3s cubic-bezier(.34,1.56,.64,1)}
+.ingame-chat.show{display:flex}
+@keyframes slideUp{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+.chat-fab{position:fixed;bottom:14px;right:14px;width:54px;height:54px;border-radius:50%;background:linear-gradient(135deg,var(--accent1),var(--accent3));color:#1a1a2e;font-size:24px;display:none;align-items:center;justify-content:center;box-shadow:0 4px 16px rgba(255,215,0,0.4);z-index:55;cursor:pointer;transition:all .2s}
+.chat-fab.show{display:flex}
+.chat-fab:hover{transform:scale(1.1)}
+.chat-fab .badge{position:absolute;top:-4px;right:-4px;background:var(--danger);color:#fff;font-size:10px;font-weight:700;padding:2px 6px;border-radius:10px;min-width:18px;text-align:center}
+
+/* Modal */
+.modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,0.6);backdrop-filter:blur(10px);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal-backdrop.active{display:flex;animation:backdropIn .3s}
+@keyframes backdropIn{from{opacity:0}to{opacity:1}}
+.modal{width:min(500px,100%);max-height:85vh;overflow-y:auto;padding:24px;border-radius:24px;background:rgba(20,20,35,0.85);backdrop-filter:blur(25px) saturate(180%);border:1px solid var(--glass-border);box-shadow:0 20px 60px rgba(0,0,0,0.6),inset 0 1px 0 rgba(255,255,255,0.15);animation:modalIn .5s cubic-bezier(.34,1.56,.64,1);position:relative;z-index:2}
+.modal-title{font-size:22px;margin-bottom:12px;background:linear-gradient(135deg,var(--accent1),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent}
+.modal-text{color:var(--text-dim);line-height:1.5;margin-bottom:16px;font-size:14px}
+.modal-actions{display:flex;gap:8px;flex-wrap:wrap}
+.modal-actions .btn{flex:1;min-width:110px}
+
+.property-card{padding:16px;border-radius:14px;margin-bottom:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.15)}
+.property-card-header{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.property-color-bar{width:38px;height:38px;border-radius:8px;flex-shrink:0}
+.property-name{font-size:17px;font-weight:700}
+.property-owner{font-size:12px;color:var(--text-dim)}
+.rent-table{display:grid;grid-template-columns:1fr 1fr;gap:4px;font-size:12px;margin-top:8px}
+.rent-row{display:flex;justify-content:space-between;padding:5px 8px;background:rgba(255,255,255,0.04);border-radius:6px}
+.rent-row.current{background:rgba(255,215,0,0.15);color:var(--accent1)}
+
+/* Auction */
+.auction-card{padding:16px;background:rgba(255,215,0,0.05);border:1px solid var(--glass-border);border-radius:14px;margin-bottom:12px}
+.auction-bid{font-size:28px;font-weight:700;color:var(--accent1);text-align:center;margin:10px 0}
+.auction-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+
+/* Toast */
+.toast-container{position:fixed;top:20px;left:50%;transform:translateX(-50%);z-index:200;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.toast{padding:12px 20px;border-radius:12px;background:rgba(20,20,35,0.9);backdrop-filter:blur(20px);border:1px solid var(--glass-border);box-shadow:0 8px 24px rgba(0,0,0,0.4);font-size:14px;font-weight:600;animation:toastIn .4s cubic-bezier(.34,1.56,.64,1),toastOut .4s 3s forwards}
+@keyframes toastIn{from{opacity:0;transform:translateY(-20px) scale(.9)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes toastOut{to{opacity:0;transform:translateY(-20px)}}
+
+/* Victory */
+#victory{align-items:center;justify-content:center;text-align:center;gap:20px}
+.victory-title{font-size:clamp(32px,7vw,64px);background:linear-gradient(135deg,var(--accent1),var(--accent2),var(--accent3));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 4px 20px rgba(255,215,0,0.5));animation:victoryPulse 2s ease-in-out infinite}
+@keyframes victoryPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.victory-stats{padding:24px;width:min(500px,100%)}
+.stat-row{display:flex;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(255,255,255,0.1);font-size:15px}
+.stat-row:last-child{border:none}
+.stat-label{color:var(--text-dim)}
+.stat-value{font-weight:700;color:var(--accent1)}
+
+.confetti-container{position:fixed;inset:0;pointer-events:none;z-index:50;overflow:hidden}
+.confetti{position:absolute;width:10px;height:10px;top:-20px;animation:confettiFall linear forwards}
+@keyframes confettiFall{0%{transform:translateY(0) rotate(0deg);opacity:1}100%{transform:translateY(110vh) rotate(720deg);opacity:0}}
+
+/* First player roll */
+.roll-phase{padding:20px;text-align:center}
+.roll-players{display:flex;flex-direction:column;gap:8px;margin:16px 0}
+.roll-player{display:flex;align-items:center;gap:12px;padding:10px 14px;background:rgba(255,255,255,0.04);border-radius:12px;border:1px solid rgba(255,255,255,0.1)}
+.roll-player.current{border-color:var(--accent1);background:rgba(255,215,0,0.08);animation:activePulse 2s infinite}
+.roll-player.winner{border-color:var(--success);background:rgba(0,255,136,0.1)}
+.roll-dice{display:flex;gap:4px}
+.roll-dice .mini-die{width:24px;height:24px;background:#fff;border-radius:4px;display:flex;align-items:center;justify-content:center;color:#000;font-weight:700;font-size:13px}
+.roll-sum{font-weight:700;font-size:18px;color:var(--accent1);margin-left:auto}
+
+@media (max-width:900px){
+  .game-layout{grid-template-columns:1fr;grid-template-rows:auto 1fr auto}
+  .side-panel{flex-direction:row;overflow-x:auto;max-height:130px;order:-1}
+  .player-card{min-width:150px;flex-shrink:0}
+  .board{width:min(100%,calc(100vh - 340px))}
+  .ingame-chat{width:calc(100vw - 20px);right:10px;bottom:70px}
+}
+@media (max-width:500px){
+  .logo{font-size:44px}
+  .dice{width:42px;height:42px}
+  .btn{padding:11px 16px;font-size:13px}
+  .lobby-card,.settings-card{padding:16px}
+  .lobby-title{font-size:22px}
+}
+
+::-webkit-scrollbar{width:6px;height:6px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:rgba(255,215,0,0.3);border-radius:3px}
+
+body.theme-cyber{--bg1:#0f0c29;--bg2:#302b63;--bg3:#24243e;--accent1:#ff006e;--accent2:#ff00ff;--accent3:#00d4ff;--glass-border:rgba(255,0,110,0.4)}
+body.theme-emerald{--bg1:#0d4f3c;--bg2:#1a6b52;--bg3:#0f4d3a;--accent1:#00ff88;--accent2:#00cc66;--accent3:#FFD700;--glass-border:rgba(0,255,136,0.3)}
+body.theme-crimson{--bg1:#2c0a0a;--bg2:#4a1515;--bg3:#3d0f0f;--accent1:#ff0040;--accent2:#cc0033;--accent3:#FFD700;--glass-border:rgba(255,0,64,0.3)}
+body.theme-aurora{--bg1:#0a1929;--bg2:#1a3a52;--bg3:#0d2840;--accent1:#00ff88;--accent2:#00d4ff;--accent3:#ff00ff;--glass-border:rgba(0,212,255,0.3)}
+</style>
+</head>
+<body>
+
+<canvas id="bgCanvas"></canvas>
+
+<!-- MAIN MENU -->
+<div id="menu" class="screen active">
+  <div class="logo-wrap">
+    <div class="logo" data-i18n="title">МОНОПОЛИЯ</div>
+    <div class="logo-sub" data-i18n="subtitle">Премиум Издание</div>
+  </div>
+  <div class="menu-buttons">
+    <button class="btn" onclick="showScreen('lobby')" data-i18n="new_game">🎮 Новая Игра</button>
+    <button class="btn secondary" onclick="loadSavedGame()" data-i18n="continue">💾 Продолжить</button>
+    <button class="btn secondary" onclick="showScreen('settings')" data-i18n="settings">⚙️ Настройки</button>
+    <button class="btn ghost" onclick="showRules()" data-i18n="rules">📖 Правила</button>
+  </div>
+</div>
+
+<!-- LOBBY -->
+<div id="lobby" class="screen">
+  <div class="lobby-card glass">
+    <h2 class="lobby-title" data-i18n="create_game">Создание Игры</h2>
+    
+    <div class="tabs">
+      <div class="tab active" onclick="switchLobbyTab('players')" data-i18n="tab_players">Игроки</div>
+      <div class="tab" onclick="switchLobbyTab('room')" data-i18n="tab_room">Комната</div>
+      <div class="tab" onclick="switchLobbyTab('options')" data-i18n="tab_options">Настройки</div>
+      <div class="tab" onclick="switchLobbyTab('chat')" data-i18n="tab_chat">Чат</div>
+    </div>
+
+    <!-- Players Tab -->
+    <div class="tab-content active" id="tab-players">
+      <div class="lobby-section">
+        <h3 data-i18n="players_1_8">Игроки (1-8)</h3>
+        <div class="player-add">
+          <input type="text" id="newPlayerName" placeholder="Имя..." maxlength="16">
+          <input type="number" id="newPlayerAge" placeholder="Возр." min="5" max="99" value="25" title="Возраст">
+          <div class="color-pick" id="colorPick"></div>
+          <button class="btn small" onclick="addPlayer()" data-i18n="add">+ Добавить</button>
+        </div>
+        <div class="players-list" id="playersList" style="margin-top:10px"></div>
+      </div>
+    </div>
+
+    <!-- Room Tab -->
+    <div class="tab-content" id="tab-room">
+      <div class="room-section">
+        <h3 data-i18n="room_code">Код комнаты</h3>
+        <div class="room-code-display">
+          <div class="room-code" id="roomCodeDisplay">—</div>
+          <button class="btn small" onclick="createRoom()" data-i18n="create_room">Создать</button>
+          <button class="btn small secondary" onclick="promptJoinRoom()" data-i18n="join_room">Войти</button>
+          <button class="btn small ghost" onclick="copyRoomCode()" data-i18n="copy">📋</button>
+        </div>
+        <div class="room-status" id="roomStatus" data-i18n="no_room">Комната не создана. Создайте или войдите по коду.</div>
+        <div style="margin-top:10px;font-size:12px;color:var(--text-dim);line-height:1.5">
+          <span data-i18n="room_hint">💡 Откройте эту страницу в других вкладках/устройствах и введите код для подключения. Синхронизация работает между вкладками одного браузера.</span>
+        </div>
+      </div>
+      <div class="room-section">
+        <h3 data-i18n="online_players">Игроки онлайн</h3>
+        <div class="players-list" id="onlinePlayersList"></div>
+      </div>
+    </div>
+
+    <!-- Options Tab -->
+    <div class="tab-content" id="tab-options">
+      <div class="lobby-section">
+        <h3 data-i18n="board_size">Размер поля</h3>
+        <div class="option-row" id="boardTypeOpts">
+          <div class="option-card selected" data-value="STANDARD_40" onclick="selectOption('boardType',this)"><div class="label" data-i18n="standard">Стандарт</div><div class="sub">40 <span data-i18n="cells">клеток</span></div></div>
+          <div class="option-card" data-value="LARGE_50" onclick="selectOption('boardType',this)"><div class="label" data-i18n="large">Большой</div><div class="sub">50 <span data-i18n="cells">клеток</span></div></div>
+        </div>
+      </div>
+      <div class="lobby-section">
+        <h3 data-i18n="dice_mode">Режим кубиков</h3>
+        <div class="option-row" id="diceModeOpts">
+          <div class="option-card selected" data-value="CLASSIC" onclick="selectOption('diceMode',this)"><div class="label" data-i18n="classic">Классика</div><div class="sub">2 <span data-i18n="dice_word">кубика</span></div></div>
+          <div class="option-card" data-value="SPEED" onclick="selectOption('diceMode',this)"><div class="label" data-i18n="speed">Скорость</div><div class="sub">3 <span data-i18n="dice_word">кубика</span></div></div>
+        </div>
+      </div>
+      <div class="lobby-section">
+        <h3 data-i18n="turn_order">Порядок ходов</h3>
+        <div class="option-row" id="turnOrderOpts">
+          <div class="option-card" data-value="ALPHABETICAL" onclick="selectOption('turnOrder',this)"><div class="label" data-i18n="alphabetical">По алфавиту</div><div class="sub">А → Я</div></div>
+          <div class="option-card selected" data-value="AGE_ASCENDING" onclick="selectOption('turnOrder',this)"><div class="label" data-i18n="by_age">По возрасту</div><div class="sub" data-i18n="young_old">Мл → Ст</div></div>
+        </div>
+      </div>
+      <div class="lobby-section">
+        <h3 data-i18n="auction_mode">Режим аукциона</h3>
+        <div class="option-row" id="auctionOpts">
+          <div class="option-card" data-value="BUY_ONLY" onclick="selectOption('auction',this)"><div class="label" data-i18n="buy_only">Только покупка</div><div class="sub" data-i18n="no_auction">Без аукциона</div></div>
+          <div class="option-card selected" data-value="AUCTION_BANK" onclick="selectOption('auction',this)"><div class="label" data-i18n="auction_bank">Аукцион → Банк</div><div class="sub" data-i18n="money_to_bank">Деньги в банк</div></div>
+          <div class="option-card" data-value="AUCTION_PLAYER" onclick="selectOption('auction',this)"><div class="label" data-i18n="auction_player">Аукцион → Игрок</div><div class="sub" data-i18n="money_to_auctioneer">Деньги аукционеру</div></div>
+        </div>
+      </div>
+      <div class="lobby-section">
+        <h3 data-i18n="game_settings">Настройки игры</h3>
+        <div class="toggle"><span class="toggle-label" data-i18n="housing_limit">Дефицит домов (32 дома, 12 отелей)</span><div class="switch on" data-key="housingLimit" onclick="toggleSwitch(this)"></div></div>
+        <div class="toggle"><span class="toggle-label" data-i18n="free_parking">Бесплатная парковка = $100</span><div class="switch on" data-key="freeParkingJackpot" onclick="toggleSwitch(this)"></div></div>
+        <div class="toggle"><span class="toggle-label" data-i18n="build_in_jail">Строительство в тюрьме</span><div class="switch" data-key="buildInJail" onclick="toggleSwitch(this)"></div></div>
+      </div>
+    </div>
+
+    <!-- Chat Tab -->
+    <div class="tab-content" id="tab-chat">
+      <div class="chat-panel" style="position:relative">
+        <div class="chat-header">
+          <span data-i18n="lobby_chat">Чат лобби</span>
+          <span id="chatOnlineCount" style="font-size:11px;color:var(--success)">● 1</span>
+        </div>
+        <div class="chat-messages" id="lobbyChatMessages"></div>
+        <div class="chat-input-row">
+          <button class="emoji-btn" onclick="toggleEmojiPicker('lobby')">😊</button>
+          <input type="text" id="lobbyChatInput" placeholder="Сообщение... (\color имя_цвета)" maxlength="200" onkeydown="if(event.key==='Enter')sendLobbyChat()">
+          <button class="btn small" onclick="sendLobbyChat()" data-i18n="send">➤</button>
+        </div>
+        <div class="emoji-picker" id="lobbyEmojiPicker"></div>
+      </div>
+      <div style="margin-top:8px;font-size:11px;color:var(--text-dim);padding:0 4px">
+        💡 <span data-i18n="chat_hint">Команда</span> <code style="background:rgba(255,255,255,0.1);padding:2px 6px;border-radius:4px">\color золото</code> <span data-i18n="chat_hint2">меняет цвет звёзд у всех игроков</span>
+      </div>
+    </div>
+
+    <div class="start-btn-wrap" style="text-align:center;margin-top:16px">
+      <button class="btn" style="width:100%;padding:16px;font-size:16px" onclick="startGame()" data-i18n="start_game">🎲 Начать Игру</button>
+    </div>
+    <div style="text-align:center;margin-top:10px">
+      <button class="btn ghost small" onclick="showScreen('menu')" data-i18n="back">← Назад</button>
+    </div>
+  </div>
+</div>
+
+<!-- SETTINGS -->
+<div id="settings" class="screen">
+  <div class="settings-card glass">
+    <h2 class="lobby-title" data-i18n="settings_title">Настройки</h2>
+    <div class="tabs">
+      <div class="tab active" onclick="switchSettingsTab('visual')" data-i18n="tab_visual">Визуал</div>
+      <div class="tab" onclick="switchSettingsTab('sound')" data-i18n="tab_sound">Звук</div>
+      <div class="tab" onclick="switchSettingsTab('language')" data-i18n="tab_language">Язык</div>
+    </div>
+
+    <div class="tab-content active" id="stab-visual">
+      <div class="lobby-section">
+        <h3 data-i18n="theme">Тема оформления</h3>
+        <div class="theme-grid" id="themeGrid"></div>
+      </div>
+      <div class="lobby-section">
+        <h3 data-i18n="bg_animation">Анимация фона</h3>
+        <div class="bg-anim-grid" id="bgAnimGrid"></div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="stab-sound">
+      <div class="lobby-section">
+        <h3 data-i18n="sound_effects">Звуковые эффекты</h3>
+        <div class="sound-row">
+          <span data-i18n="master_volume">Общая громкость</span>
+          <input type="range" class="volume-slider" id="masterVolume" min="0" max="100" value="70" oninput="updateVolume('master',this.value)">
+          <span id="masterVolVal" style="min-width:36px;text-align:right">70%</span>
+        </div>
+        <div class="sound-row">
+          <span data-i18n="dice_sound">Звук кубиков</span>
+          <div class="switch on" data-key="soundDice" onclick="toggleSound(this)"></div>
+        </div>
+        <div class="sound-row">
+          <span data-i18n="money_sound">Звук денег</span>
+          <div class="switch on" data-key="soundMoney" onclick="toggleSound(this)"></div>
+        </div>
+        <div class="sound-row">
+          <span data-i18n="ui_sound">Звук интерфейса</span>
+          <div class="switch on" data-key="soundUI" onclick="toggleSound(this)"></div>
+        </div>
+        <div class="sound-row">
+          <span data-i18n="music">Фоновая музыка</span>
+          <div class="switch" data-key="soundMusic" onclick="toggleSound(this)"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="stab-language">
+      <div class="lobby-section">
+        <h3 data-i18n="language">Язык интерфейса</h3>
+        <div class="lang-select">
+          <span data-i18n="select_lang">Выберите язык</span>
+          <select id="langSelect" onchange="setLanguage(this.value)">
+            <option value="ru">🇷🇺 Русский</option>
+            <option value="en">🇬🇧 English</option>
+            <option value="es">🇪🇸 Español</option>
+            <option value="de">🇩🇪 Deutsch</option>
+            <option value="fr">🇫🇷 Français</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div style="text-align:center;margin-top:16px">
+      <button class="btn" onclick="showScreen('menu')" data-i18n="back_menu">← В Меню</button>
+    </div>
+  </div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="screen">
+  <div class="game-layout">
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board">
+        <div class="board-center">
+          <div class="board-logo" data-i18n="title">МОНОПОЛИЯ</div>
+        </div>
+      </div>
+      <div class="game-top-bar">
+        <button class="btn secondary small" onclick="toggleIngameChat()" title="Чат">💬</button>
+        <button class="btn secondary small" onclick="showScreen('settings')" title="Настройки">⚙️</button>
+        <button class="btn danger small" onclick="exitGame()" data-i18n="exit">🚪</button>
+      </div>
+    </div>
+    <div class="side-panel" id="sidePanel"></div>
+    <div class="bottom-bar">
+      <div class="dice-area" id="diceArea"></div>
+      <div class="turn-info">
+        <div class="label" data-i18n="turn">Ход</div>
+        <div class="name" id="currentPlayerName">—</div>
+        <div class="status" id="currentPlayerStatus"></div>
+      </div>
+      <button class="btn" id="mainAction" onclick="mainAction()" data-i18n="roll">🎲 Бросить</button>
+    </div>
+  </div>
+</div>
+
+<!-- VICTORY -->
+<div id="victory" class="screen">
+  <div class="confetti-container" id="confetti"></div>
+  <h1 class="victory-title" data-i18n="victory_title">ЕЩЁ ОДИН БИЗНЕСМЕН В КОПИЛКУ</h1>
+  <div class="victory-stats glass" id="victoryStats"></div>
+  <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center">
+    <button class="btn" onclick="location.reload()" data-i18n="new_game">🎮 Новая Игра</button>
+    <button class="btn secondary" onclick="showScreen('menu')" data-i18n="to_menu">🏠 В Меню</button>
+  </div>
+</div>
+
+<!-- In-game chat FAB -->
+<div class="chat-fab" id="chatFab" onclick="toggleIngameChat()">💬<span class="badge" id="chatBadge" style="display:none">0</span></div>
+<div class="ingame-chat glass" id="ingameChat">
+  <div class="chat-header">
+    <span data-i18n="game_chat">Чат игры</span>
+    <button class="btn small ghost" onclick="toggleIngameChat()" style="padding:4px 10px;min-height:auto">×</button>
+  </div>
+  <div class="chat-messages" id="ingameChatMessages"></div>
+  <div class="chat-input-row">
+    <button class="emoji-btn" onclick="toggleEmojiPicker('ingame')">😊</button>
+    <input type="text" id="ingameChatInput" placeholder="..." maxlength="200" onkeydown="if(event.key==='Enter')sendIngameChat()">
+    <button class="btn small" onclick="sendIngameChat()">➤</button>
+  </div>
+  <div class="emoji-picker" id="ingameEmojiPicker"></div>
+</div>
+
+<!-- MODAL -->
+<div class="modal-backdrop" id="modalBackdrop">
+  <div class="modal glass" id="modal"></div>
+</div>
+
+<div class="toast-container" id="toasts"></div>
+
+<script>
+// ==================== I18N ====================
+const I18N = {
+  ru:{title:"МОНОПОЛИЯ",subtitle:"Премиум Издание",new_game:"🎮 Новая Игра",continue:"💾 Продолжить",settings:"⚙️ Настройки",rules:"📖 Правила",create_game:"Создание Игры",tab_players:"Игроки",tab_room:"Комната",tab_options:"Настройки",tab_chat:"Чат",players_1_8:"Игроки (1-8)",add:"+ Добавить",room_code:"Код комнаты",create_room:"Создать",join_room:"Войти",copy:"📋",no_room:"Комната не создана",room_hint:"💡 Откройте в других вкладках и введите код для подключения",online_players:"Игроки онлайн",board_size:"Размер поля",standard:"Стандарт",large:"Большой",cells:"клеток",dice_mode:"Режим кубиков",classic:"Классика",speed:"Скорость",dice_word:"кубика",turn_order:"Порядок ходов",alphabetical:"По алфавиту",by_age:"По возрасту",young_old:"Мл → Ст",auction_mode:"Режим аукциона",buy_only:"Только покупка",no_auction:"Без аукциона",auction_bank:"Аукцион → Банк",money_to_bank:"Деньги в банк",auction_player:"Аукцион → Игрок",money_to_auctioneer:"Деньги аукционеру",game_settings:"Настройки игры",housing_limit:"Дефицит домов (32 дома, 12 отелей)",free_parking:"Бесплатная парковка = $100",build_in_jail:"Строительство в тюрьме",lobby_chat:"Чат лобби",send:"➤",chat_hint:"Команда",chat_hint2:"меняет цвет звёзд у всех",start_game:"🎲 Начать Игру",back:"← Назад",settings_title:"Настройки",tab_visual:"Визуал",tab_sound:"Звук",tab_language:"Язык",theme:"Тема оформления",bg_animation:"Анимация фона",sound_effects:"Звуковые эффекты",master_volume:"Общая громкость",dice_sound:"Звук кубиков",money_sound:"Звук денег",ui_sound:"Звук интерфейса",music:"Фоновая музыка",language:"Язык интерфейса",select_lang:"Выберите язык",back_menu:"← В Меню",turn:"Ход",roll:"🎲 Бросить",exit:"🚪 Выход",game_chat:"Чат игры",victory_title:"ЕЩЁ ОДИН БИЗНЕСМЕН В КОПИЛКУ",to_menu:"🏠 В Меню"},
+  en:{title:"MONOPOLY",subtitle:"Premium Edition",new_game:"🎮 New Game",continue:"💾 Continue",settings:"⚙️ Settings",rules:"📖 Rules",create_game:"Create Game",tab_players:"Players",tab_room:"Room",tab_options:"Options",tab_chat:"Chat",players_1_8:"Players (1-8)",add:"+ Add",room_code:"Room Code",create_room:"Create",join_room:"Join",copy:"📋",no_room:"No room created",room_hint:"💡 Open in other tabs and enter code to join",online_players:"Online Players",board_size:"Board Size",standard:"Standard",large:"Large",cells:"cells",dice_mode:"Dice Mode",classic:"Classic",speed:"Speed",dice_word:"dice",turn_order:"Turn Order",alphabetical:"Alphabetical",by_age:"By Age",young_old:"Young → Old",auction_mode:"Auction Mode",buy_only:"Buy Only",no_auction:"No auction",auction_bank:"Auction → Bank",money_to_bank:"Money to bank",auction_player:"Auction → Player",money_to_auctioneer:"Money to auctioneer",game_settings:"Game Settings",housing_limit:"Housing limit (32 houses, 12 hotels)",free_parking:"Free Parking = $100",build_in_jail:"Build in Jail",lobby_chat:"Lobby Chat",send:"➤",chat_hint:"Command",chat_hint2:"changes star color for all",start_game:"🎲 Start Game",back:"← Back",settings_title:"Settings",tab_visual:"Visual",tab_sound:"Sound",tab_language:"Language",theme:"Theme",bg_animation:"Background Animation",sound_effects:"Sound Effects",master_volume:"Master Volume",dice_sound:"Dice Sound",money_sound:"Money Sound",ui_sound:"UI Sound",music:"Background Music",language:"Language",select_lang:"Select language",back_menu:"← Menu",turn:"Turn",roll:"🎲 Roll",exit:"🚪 Exit",game_chat:"Game Chat",victory_title:"ANOTHER BUSINESSMAN IN THE POCKET",to_menu:"🏠 Menu"},
+  es:{title:"MONOPOLY",subtitle:"Edición Premium",new_game:"🎮 Nuevo Juego",continue:"💾 Continuar",settings:"⚙️ Ajustes",rules:"📖 Reglas",create_game:"Crear Juego",tab_players:"Jugadores",tab_room:"Sala",tab_options:"Opciones",tab_chat:"Chat",players_1_8:"Jugadores (1-8)",add:"+ Añadir",room_code:"Código de Sala",create_room:"Crear",join_room:"Unirse",copy:"📋",no_room:"Sin sala",room_hint:"💡 Abre en otras pestañas e ingresa el código",online_players:"Jugadores en línea",board_size:"Tamaño del Tablero",standard:"Estándar",large:"Grande",cells:"casillas",dice_mode:"Modo de Dados",classic:"Clásico",speed:"Velocidad",dice_word:"dados",turn_order:"Orden de Turnos",alphabetical:"Alfabético",by_age:"Por Edad",young_old:"Joven → Viejo",auction_mode:"Modo Subasta",buy_only:"Solo Compra",no_auction:"Sin subasta",auction_bank:"Subasta → Banco",money_to_bank:"Dinero al banco",auction_player:"Subasta → Jugador",money_to_auctioneer:"Dinero al subastador",game_settings:"Ajustes del Juego",housing_limit:"Límite de casas (32 casas, 12 hoteles)",free_parking:"Parking Gratis = $100",build_in_jail:"Construir en Cárcel",lobby_chat:"Chat de Sala",send:"➤",chat_hint:"Comando",chat_hint2:"cambia el color de estrellas para todos",start_game:"🎲 Iniciar Juego",back:"← Atrás",settings_title:"Ajustes",tab_visual:"Visual",tab_sound:"Sonido",tab_language:"Idioma",theme:"Tema",bg_animation:"Animación de Fondo",sound_effects:"Efectos de Sonido",master_volume:"Volumen General",dice_sound:"Sonido de Dados",money_sound:"Sonido de Dinero",ui_sound:"Sonido UI",music:"Música de Fondo",language:"Idioma",select_lang:"Seleccionar idioma",back_menu:"← Menú",turn:"Turno",roll:"🎲 Tirar",exit:"🚪 Salir",game_chat:"Chat del Juego",victory_title:"OTRO HOMBRE DE NEGOCIOS EN EL BOLSILLO",to_menu:"🏠 Menú"},
+  de:{title:"MONOPOLY",subtitle:"Premium Edition",new_game:"🎮 Neues Spiel",continue:"💾 Fortsetzen",settings:"⚙️ Einstellungen",rules:"📖 Regeln",create_game:"Spiel Erstellen",tab_players:"Spieler",tab_room:"Raum",tab_options:"Optionen",tab_chat:"Chat",players_1_8:"Spieler (1-8)",add:"+ Hinzufügen",room_code:"Raumcode",create_room:"Erstellen",join_room:"Beitreten",copy:"📋",no_room:"Kein Raum",room_hint:"💡 In anderen Tabs öffnen und Code eingeben",online_players:"Spieler Online",board_size:"Brettgröße",standard:"Standard",large:"Groß",cells:"Felder",dice_mode:"Würfelmodus",classic:"Klassisch",speed:"Schnell",dice_word:"Würfel",turn_order:"Reihenfolge",alphabetical:"Alphabetisch",by_age:"Nach Alter",young_old:"Jung → Alt",auction_mode:"Auktionsmodus",buy_only:"Nur Kaufen",no_auction:"Keine Auktion",auction_bank:"Auktion → Bank",money_to_bank:"Geld an Bank",auction_player:"Auktion → Spieler",money_to_auctioneer:"Geld an Auktionator",game_settings:"Spieleinstellungen",housing_limit:"Häuserlimit (32 Häuser, 12 Hotels)",free_parking:"Freies Parken = $100",build_in_jail:"Bauen im Gefängnis",lobby_chat:"Lobby-Chat",send:"➤",chat_hint:"Befehl",chat_hint2:"ändert Sternfarbe für alle",start_game:"🎲 Spiel Starten",back:"← Zurück",settings_title:"Einstellungen",tab_visual:"Visuell",tab_sound:"Ton",tab_language:"Sprache",theme:"Thema",bg_animation:"Hintergrundanimation",sound_effects:"Soundeffekte",master_volume:"Gesamtlautstärke",dice_sound:"Würfelsound",money_sound:"Geldsound",ui_sound:"UI-Sound",music:"Hintergrundmusik",language:"Sprache",select_lang:"Sprache wählen",back_menu:"← Menü",turn:"Zug",roll:"🎲 Würfeln",exit:"🚪 Beenden",game_chat:"Spiel-Chat",victory_title:"NOCH EIN GESCHÄFTSMANN IN DER KASSE",to_menu:"🏠 Menü"},
+  fr:{title:"MONOPOLY",subtitle:"Édition Premium",new_game:"🎮 Nouvelle Partie",continue:"💾 Continuer",settings:"⚙️ Paramètres",rules:"📖 Règles",create_game:"Créer Partie",tab_players:"Joueurs",tab_room:"Salle",tab_options:"Options",tab_chat:"Chat",players_1_8:"Joueurs (1-8)",add:"+ Ajouter",room_code:"Code Salle",create_room:"Créer",join_room:"Rejoindre",copy:"📋",no_room:"Pas de salle",room_hint:"💡 Ouvrir dans d'autres onglets et entrer le code",online_players:"Joueurs en Ligne",board_size:"Taille Plateau",standard:"Standard",large:"Grand",cells:"cases",dice_mode:"Mode Dés",classic:"Classique",speed:"Rapide",dice_word:"dés",turn_order:"Ordre des Tours",alphabetical:"Alphabétique",by_age:"Par Âge",young_old:"Jeune → Vieux",auction_mode:"Mode Enchères",buy_only:"Achat Seul",no_auction:"Sans enchères",auction_bank:"Enchères → Banque",money_to_bank:"Argent à la banque",auction_player:"Enchères → Joueur",money_to_auctioneer:"Argent au vendeur",game_settings:"Paramètres Jeu",housing_limit:"Limite maisons (32 maisons, 12 hôtels)",free_parking:"Parking Gratuit = $100",build_in_jail:"Construire en Prison",lobby_chat:"Chat Lobby",send:"➤",chat_hint:"Commande",chat_hint2:"change la couleur des étoiles pour tous",start_game:"🎲 Commencer",back:"← Retour",settings_title:"Paramètres",tab_visual:"Visuel",tab_sound:"Son",tab_language:"Langue",theme:"Thème",bg_animation:"Animation Fond",sound_effects:"Effets Sonores",master_volume:"Volume Général",dice_sound:"Son Dés",money_sound:"Son Argent",ui_sound:"Son UI",music:"Musique Fond",language:"Langue",select_lang:"Choisir langue",back_menu:"← Menu",turn:"Tour",roll:"🎲 Lancer",exit:"🚪 Quitter",game_chat:"Chat Jeu",victory_title:"UN AUTRE HOMME D'AFFAIRES DANS LA POCHE",to_menu:"🏠 Menu"}
+};
+let currentLang = localStorage.getItem('monopoly_lang') || 'ru';
+function t(key){return (I18N[currentLang]&&I18N[currentLang][key])||I18N.ru[key]||key}
+function applyI18n(){document.querySelectorAll('[data-i18n]').forEach(el=>{const k=el.getAttribute('data-i18n');if(I18N[currentLang]&&I18N[currentLang][k])el.textContent=I18N[currentLang][k]})}
+function setLanguage(lang){currentLang=lang;localStorage.setItem('monopoly_lang',lang);applyI18n();renderEmojiPickers()}
+
+// ==================== DATA ====================
+const PLAYER_COLORS = ['#FF4757','#2ED573','#1E90FF','#FFA502','#A55EEA','#FF6B9D','#00D2D3','#FF9F43'];
+const THEMES = [
+  {id:'obsidian',name:'Обсидиан',bg:'linear-gradient(135deg,#0a0a0f,#1a1a2e,#16213e)'},
+  {id:'cyber',name:'Кибер-Неон',bg:'linear-gradient(135deg,#0f0c29,#302b63,#24243e)'},
+  {id:'emerald',name:'Изумруд',bg:'linear-gradient(135deg,#0d4f3c,#1a6b52,#0f4d3a)'},
+  {id:'crimson',name:'Багровый',bg:'linear-gradient(135deg,#2c0a0a,#4a1515,#3d0f0f)'},
+  {id:'aurora',name:'Аврора',bg:'linear-gradient(135deg,#0a1929,#1a3a52,#0d2840)'},
+];
+const BG_ANIMATIONS = [
+  {id:'goldDust',name:'Золотая Пыль',icon:'✨'},
+  {id:'neonGrid',name:'Неон Сетка',icon:'▦'},
+  {id:'auroraWaves',name:'Северное Сияние',icon:'🌌'},
+  {id:'emberSparks',name:'Тлеющие Угли',icon:'🔥'},
+  {id:'cosmicNebula',name:'Космическая Туманность',icon:'🌠'},
+];
+const COLOR_GROUPS = {
+  brown:{grad:'linear-gradient(135deg,#8B4513,#A0522D)'},
+  lightblue:{grad:'linear-gradient(135deg,#4682B4,#5F9EA0)'},
+  pink:{grad:'linear-gradient(135deg,#FF1493,#FF69B4)'},
+  orange:{grad:'linear-gradient(135deg,#FF8C00,#FFA500)'},
+  red:{grad:'linear-gradient(135deg,#DC143C,#FF0000)'},
+  yellow:{grad:'linear-gradient(135deg,#FFD700,#FFA500)'},
+  green:{grad:'linear-gradient(135deg,#228B22,#32CD32)'},
+  darkblue:{grad:'linear-gradient(135deg,#00008B,#4169E1)'},
+};
+// Color name → hue mapping for \color command
+const COLOR_HUES = {
+  // Russian
+  'золотой':45,'золото':45,'gold':45,'yellow':50,'жёлтый':50,'желтый':50,
+  'красный':0,'red':0,'crimson':350,
+  'синий':210,'blue':210,'голубой':195,'cyan':180,
+  'зелёный':130,'зеленый':130,'green':130,'emerald':150,'изумруд':150,
+  'розовый':330,'pink':330,'magenta':300,
+  'оранжевый':25,'orange':25,'amber':35,
+  'фиолетовый':270,'purple':270,'violet':280,
+  'белый':0,'white':0,'серебро':200,'silver':200,
+};
+const EMOJIS = ['😀','😂','😎','🤔','😱','🤑','😈','👻','💀','🎉','🔥','💯','👍','👎','❤️','💔','💰','🎲','🏠','🏨','🚂','💸','🤝','👑','🎯','💎','🍀','⚡','✨','🌟','😤','🥳','🤩','😭','🙏','💪'];
+
+const BOARD_STANDARD = [
+  {id:0,type:'START',name:'СТАРТ',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:1,type:'STREET',name:'ул. Пушкина',color_group:'brown',buy_price:60,base_rent:2,house_price:50,rent_matrix:[2,10,30,90,160,250]},
+  {id:2,type:'CHEST',name:'Казна',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:3,type:'STREET',name:'ул. Лермонтова',color_group:'brown',buy_price:60,base_rent:4,house_price:50,rent_matrix:[4,20,60,180,320,450]},
+  {id:4,type:'TAX',name:'Налог $200',color_group:null,buy_price:0,base_rent:200,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:5,type:'RAILROAD',name:'ЖД Варшавская',color_group:null,buy_price:200,base_rent:25,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:6,type:'STREET',name:'Невский пр.',color_group:'lightblue',buy_price:100,base_rent:6,house_price:50,rent_matrix:[6,30,90,270,400,550]},
+  {id:7,type:'CHANCE',name:'Шанс',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:8,type:'STREET',name:'ул. Садовая',color_group:'lightblue',buy_price:100,base_rent:6,house_price:50,rent_matrix:[6,30,90,270,400,550]},
+  {id:9,type:'STREET',name:'Литейный пр.',color_group:'lightblue',buy_price:120,base_rent:8,house_price:50,rent_matrix:[8,40,100,300,450,600]},
+  {id:10,type:'JAIL',name:'ТЮРЬМА',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:11,type:'STREET',name:'Тверская ул.',color_group:'pink',buy_price:140,base_rent:10,house_price:100,rent_matrix:[10,50,150,450,625,750]},
+  {id:12,type:'UTILITY',name:'Электростанция',color_group:null,buy_price:150,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:13,type:'STREET',name:'ул. Арбат',color_group:'pink',buy_price:140,base_rent:10,house_price:100,rent_matrix:[10,50,150,450,625,750]},
+  {id:14,type:'STREET',name:'Кузнецкий мост',color_group:'pink',buy_price:160,base_rent:12,house_price:100,rent_matrix:[12,60,180,500,700,900]},
+  {id:15,type:'RAILROAD',name:'ЖД Курская',color_group:null,buy_price:200,base_rent:25,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:16,type:'STREET',name:'ул. Баумана',color_group:'orange',buy_price:180,base_rent:14,house_price:100,rent_matrix:[14,70,200,550,750,950]},
+  {id:17,type:'CHEST',name:'Казна',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:18,type:'STREET',name:'ул. Попова',color_group:'orange',buy_price:180,base_rent:14,house_price:100,rent_matrix:[14,70,200,550,750,950]},
+  {id:19,type:'STREET',name:'ул. Гагарина',color_group:'orange',buy_price:200,base_rent:16,house_price:100,rent_matrix:[16,80,220,600,800,1000]},
+  {id:20,type:'FREE_PARKING',name:'Парковка',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:21,type:'STREET',name:'ул. Ленина',color_group:'red',buy_price:220,base_rent:18,house_price:150,rent_matrix:[18,90,250,700,875,1050]},
+  {id:22,type:'CHANCE',name:'Шанс',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:23,type:'STREET',name:'ул. Мира',color_group:'red',buy_price:220,base_rent:18,house_price:150,rent_matrix:[18,90,250,700,875,1050]},
+  {id:24,type:'STREET',name:'ул. Советская',color_group:'red',buy_price:240,base_rent:20,house_price:150,rent_matrix:[20,100,300,750,925,1100]},
+  {id:25,type:'RAILROAD',name:'ЖД Ленинградская',color_group:null,buy_price:200,base_rent:25,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:26,type:'STREET',name:'пр. Победы',color_group:'yellow',buy_price:260,base_rent:22,house_price:150,rent_matrix:[22,110,330,800,975,1150]},
+  {id:27,type:'STREET',name:'ул. Кирова',color_group:'yellow',buy_price:260,base_rent:22,house_price:150,rent_matrix:[22,110,330,800,975,1150]},
+  {id:28,type:'UTILITY',name:'Водоканал',color_group:null,buy_price:150,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:29,type:'STREET',name:'ул. Дзержинского',color_group:'yellow',buy_price:280,base_rent:24,house_price:150,rent_matrix:[24,120,360,850,1025,1200]},
+  {id:30,type:'GO_TO_JAIL',name:'В Тюрьму!',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:31,type:'STREET',name:'ул. Горького',color_group:'green',buy_price:300,base_rent:26,house_price:200,rent_matrix:[26,130,390,900,1100,1275]},
+  {id:32,type:'STREET',name:'ул. Чехова',color_group:'green',buy_price:300,base_rent:26,house_price:200,rent_matrix:[26,130,390,900,1100,1275]},
+  {id:33,type:'CHEST',name:'Казна',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:34,type:'STREET',name:'ул. Толстого',color_group:'green',buy_price:320,base_rent:28,house_price:200,rent_matrix:[28,150,450,1000,1200,1400]},
+  {id:35,type:'RAILROAD',name:'ЖД Киевская',color_group:null,buy_price:200,base_rent:25,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:36,type:'CHANCE',name:'Шанс',color_group:null,buy_price:0,base_rent:0,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:37,type:'STREET',name:'ул. Маяковского',color_group:'darkblue',buy_price:350,base_rent:35,house_price:200,rent_matrix:[35,175,500,1100,1300,1500]},
+  {id:38,type:'TAX',name:'Налог $100',color_group:null,buy_price:0,base_rent:100,house_price:0,rent_matrix:[0,0,0,0,0,0]},
+  {id:39,type:'STREET',name:'ул. Пушкина (Центр)',color_group:'darkblue',buy_price:400,base_rent:50,house_price:200,rent_matrix:[50,200,600,1400,1700,2000]},
+];
+
+const CHANCE_CARDS = [
+  {text:'Отправляйтесь в тюрьму. Не проходите Старт.',effect:p=>{goToJail(p)},positive:false},
+  {text:'Продвигайтесь на Старт. Получите $200.',effect:p=>{movePlayerTo(p,0,true)},positive:true},
+  {text:'Штраф за превышение скорости. Заплатите $15.',effect:p=>{chargePlayer(p,15)},positive:false},
+  {text:'Вы наступили в чимичангу. Заплатите $50 за химчистку.',effect:p=>{chargePlayer(p,50)},positive:false},
+  {text:'Ваша тётя из Череповца прислала огурцы. Заплатите $30 за таможню.',effect:p=>{chargePlayer(p,30)},positive:false},
+  {text:'Вас наняли мыть окна. Продвиньтесь на 5 клеток.',effect:p=>{movePlayerForward(p,5)},positive:true},
+  {text:'Отправляйтесь на ул. Горького.',effect:p=>{movePlayerTo(p,31,true)},positive:false},
+  {text:'Банк выплачивает вам дивиденды $50.',effect:p=>{creditPlayer(p,50)},positive:true},
+];
+const CHEST_CARDS = [
+  {text:'Ошибка банка в вашу пользу. Получите $200.',effect:p=>{creditPlayer(p,200)},positive:true},
+  {text:'Оплата ремонта. Заплатите $40 за каждый дом и $115 за отель.',effect:p=>{let h=0,o=0;G.cells.forEach(c=>{if(c.owner_id===p.id){if(c.houses===5)o++;else h+=c.houses}});chargePlayer(p,h*40+o*115)},positive:false},
+  {text:'Вы выиграли в конкурсе красоты. Получите $10.',effect:p=>{creditPlayer(p,10)},positive:true},
+  {text:'Продали сценарий для фильма категории Б. Получите $150.',effect:p=>{creditPlayer(p,150)},positive:true},
+  {text:'Банк прощает один штраф. Принято!',effect:p=>{},positive:true},
+  {text:'Наследство. Получите $100.',effect:p=>{creditPlayer(p,100)},positive:true},
+  {text:'Возврат налога. Получите $20.',effect:p=>{creditPlayer(p,20)},positive:true},
+];
+
+// ==================== STATE ====================
+let G = {
+  players:[],cells:[],currentPlayerIdx:0,
+  settings:{boardType:'STANDARD_40',diceMode:'CLASSIC',turnOrder:'AGE_ASCENDING',auction:'AUCTION_BANK',housingLimit:true,freeParkingJackpot:true,buildInJail:false,theme:'obsidian',bgAnimation:'goldDust'},
+  phase:'menu',consecutiveDoubles:0,chanceDeck:[],chestDeck:[],housesAvailable:32,hotelsAvailable:12,
+  secretMode:false,secretUsed:false,
+};
+let lobbySettings = {...G.settings};
+let lobbyPlayers = [];
+let selectedColorIdx = 0;
+
+// Sound settings
+let soundSettings = {master:70,dice:true,money:true,ui:true,music:false};
+
+// ==================== NETWORKING (BroadcastChannel) ====================
+let myPeerId = 'p_'+Math.random().toString(36).substr(2,9);
+let myPlayerName = '';
+let roomCode = null;
+let isHost = false;
+let channel = null;
+let onlinePeers = {}; // {peerId: {name, color, age, lastSeen, isHost}}
+let chatUnread = 0;
+
+function setupChannel(code){
+  if(channel)channel.close();
+  roomCode = code;
+  channel = new BroadcastChannel('monopoly_'+code);
+  channel.onmessage = (e)=>handleMessage(e.data);
+  // Announce presence
+  broadcast({type:'hello',peerId:myPeerId,name:myPlayerName,isHost});
+  // Heartbeat
+  setInterval(()=>{
+    if(roomCode)broadcast({type:'ping',peerId:myPeerId,name:myPlayerName,isHost});
+    // Cleanup stale peers
+    const now=Date.now();
+    Object.keys(onlinePeers).forEach(pid=>{
+      if(now-onlinePeers[pid].lastSeen>5000)delete onlinePeers[pid];
+    });
+    renderOnlinePlayers();
+  },2000);
+}
+function broadcast(msg){
+  if(channel){msg.from=myPeerId;msg.ts=Date.now();try{channel.postMessage(msg)}catch(e){}}
+}
+function handleMessage(msg){
+  if(msg.from===myPeerId)return;
+  switch(msg.type){
+    case 'hello':
+    case 'ping':
+      onlinePeers[msg.peerId]={name:msg.name,isHost:msg.isHost,lastSeen:Date.now()};
+      renderOnlinePlayers();
+      // If I'm host, reply with current state
+      if(isHost&&msg.type==='hello'){
+        broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings});
+      }
+      break;
+    case 'state_sync':
+      if(!isHost){
+        lobbyPlayers=msg.players||[];
+        lobbySettings={...lobbySettings,...msg.settings};
+        renderPlayersList();
+        renderColorPicker();
+      }
+      break;
+    case 'chat':
+      addChatMessage('lobby',msg.author,msg.text,false);
+      if(!document.getElementById('tab-chat').classList.contains('active')){
+        chatUnread++;updateChatBadge();
+      }
+      break;
+    case 'ingame_chat':
+      addChatMessage('ingame',msg.author,msg.text,false);
+      if(!$('ingameChat').classList.contains('show')){
+        chatUnread++;updateChatBadge();
+      }
+      break;
+    case 'color_cmd':
+      setStarHue(msg.hue);
+      break;
+    case 'player_joined':
+      if(isHost){
+        // Add remote player to lobby
+        if(!lobbyPlayers.find(p=>p.peerId===msg.peerId)){
+          lobbyPlayers.push({id:Date.now()+Math.floor(Math.random()*9999),name:msg.name,age:msg.age,color:msg.color,peerId:msg.peerId,remote:true});
+          renderPlayersList();
+          broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings});
+        }
+      }
+      break;
+    case 'player_left':
+      lobbyPlayers=lobbyPlayers.filter(p=>p.peerId!==msg.peerId);
+      renderPlayersList();
+      if(isHost)broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings});
+      break;
+  }
+}
+function renderOnlinePlayers(){
+  const list=$('onlinePlayersList');if(!list)return;
+  list.innerHTML='';
+  const me={name:myPlayerName||'(вы)',isMe:true};
+  const peers=[me,...Object.values(onlinePeers).map(p=>({name:p.name,isHost:p.isHost}))];
+  $('chatOnlineCount').textContent='● '+peers.length;
+  peers.forEach(p=>{
+    const el=document.createElement('div');
+    el.className='player-item';
+    el.innerHTML=`<div class="player-avatar" style="background:${p.isMe?'var(--accent1)':'#555'}">${(p.name||'?')[0].toUpperCase()}</div><div class="player-info"><div class="player-name">${p.name||'Anon'}${p.isMe?' (вы)':''}${p.isHost?' 👑':''}</div></div>`;
+    list.appendChild(el);
+  });
+}
+
+function createRoom(){
+  myPlayerName = lobbyPlayers[0]?.name || 'Host';
+  isHost = true;
+  const code = Math.random().toString(36).substr(2,6).toUpperCase();
+  $('roomCodeDisplay').textContent = code;
+  $('roomStatus').textContent = 'Комната создана: '+code;
+  $('roomStatus').classList.add('online');
+  setupChannel(code);
+  toast('Комната создана: '+code,'success');
+}
+function promptJoinRoom(){
+  const code = prompt('Введите код комнаты:');
+  if(!code)return;
+  myPlayerName = lobbyPlayers[0]?.name || 'Guest';
+  isHost = false;
+  $('roomCodeDisplay').textContent = code.toUpperCase();
+  $('roomStatus').textContent = 'Подключено к: '+code.toUpperCase();
+  $('roomStatus').classList.add('online');
+  setupChannel(code.toUpperCase());
+  // Announce join
+  const me = lobbyPlayers[0];
+  if(me){
+    broadcast({type:'player_joined',peerId:myPeerId,name:me.name,age:me.age,color:me.color});
+  }
+  toast('Подключено к комнате '+code.toUpperCase(),'success');
+}
+function copyRoomCode(){
+  if(!roomCode){toast('Сначала создайте комнату','danger');return}
+  navigator.clipboard.writeText(roomCode).then(()=>toast('Код скопирован: '+roomCode,'success'));
+}
+
+// ==================== UTILS ====================
+function rng(){const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/(0xFFFFFFFF+1)}
+function rngInt(min,max){return Math.floor(rng()*(max-min+1))+min}
+function shuffle(arr){for(let i=arr.length-1;i>0;i--){const j=rngInt(0,i);[arr[i],arr[j]]=[arr[j],arr[i]]}return arr}
+function $(id){return document.getElementById(id)}
+function toast(msg,type='info'){const t=document.createElement('div');t.className='toast';t.textContent=msg;if(type==='success')t.style.borderColor='var(--success)';if(type==='danger')t.style.borderColor='var(--danger)';$('toasts').appendChild(t);setTimeout(()=>t.remove(),3500)}
+function fmt(n){return new Intl.NumberFormat(currentLang==='ru'?'ru-RU':'en-US').format(n)+'$'}
+
+// ==================== ANIMATED BACKGROUND ====================
+const bgCanvas = $('bgCanvas');
+const bgCtx = bgCanvas.getContext('2d');
+let bgParticles = [];
+let bgTime = 0;
+let currentBgAnim = 'goldDust';
+let starHue = 45;
+
+function resizeBgCanvas(){bgCanvas.width=window.innerWidth;bgCanvas.height=window.innerHeight;initBgParticles()}
+function setStarHue(hue){
+  starHue=hue;
+  document.documentElement.style.setProperty('--star-hue',hue);
+  // Re-init particles to use new color
+  if(currentBgAnim==='goldDust'||currentBgAnim==='cosmicNebula')initBgParticles();
+}
+function initBgParticles(){
+  bgParticles=[];
+  const w=bgCanvas.width,h=bgCanvas.height;
+  const count=Math.min(120,Math.floor((w*h)/15000));
+  switch(currentBgAnim){
+    case 'goldDust':
+      for(let i=0;i<count;i++)bgParticles.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.3,vy:-Math.random()*.5-.1,size:Math.random()*2.5+.5,alpha:Math.random()*.6+.2,hue:starHue+Math.random()*20-10,twinkle:Math.random()*Math.PI*2});
+      break;
+    case 'neonGrid':break;
+    case 'auroraWaves':
+      for(let i=0;i<5;i++)bgParticles.push({y:h*.2+i*h*.12,phase:Math.random()*Math.PI*2,speed:.0005+Math.random()*.001,amp:30+Math.random()*40,hue:[140,180,280,320,200][i],width:100+Math.random()*80});
+      break;
+    case 'emberSparks':
+      for(let i=0;i<count;i++)bgParticles.push({x:Math.random()*w,y:h+Math.random()*h,vx:(Math.random()-.5)*.8,vy:-Math.random()*1.5-.3,size:Math.random()*2+1,life:Math.random(),maxLife:.5+Math.random()*.5,hue:Math.random()<.7?20+Math.random()*30:0});
+      break;
+    case 'cosmicNebula':
+      for(let i=0;i<200;i++)bgParticles.push({type:'star',x:Math.random()*w,y:Math.random()*h,size:Math.random()*1.5+.2,alpha:Math.random()*.8+.2,twinkle:Math.random()*Math.PI*2,twinkleSpeed:.02+Math.random()*.05,hue:starHue});
+      for(let i=0;i<8;i++)bgParticles.push({type:'cloud',x:Math.random()*w,y:Math.random()*h,r:150+Math.random()*200,hue:[280,200,320,260,180,300,220,340][i],phase:Math.random()*Math.PI*2,drift:.0003+Math.random()*.0005});
+      break;
+  }
+}
+function drawBgGoldDust(){
+  const w=bgCanvas.width,h=bgCanvas.height;
+  bgCtx.clearRect(0,0,w,h);
+  bgParticles.forEach(p=>{
+    p.x+=p.vx;p.y+=p.vy;p.twinkle+=.03;
+    if(p.y<-10){p.y=h+10;p.x=Math.random()*w}
+    if(p.x<-10)p.x=w+10;if(p.x>w+10)p.x=-10;
+    const tw=(Math.sin(p.twinkle)+1)/2;
+    const alpha=p.alpha*(.5+tw*.5);
+    const grad=bgCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.size*4);
+    grad.addColorStop(0,`hsla(${p.hue},100%,70%,${alpha})`);
+    grad.addColorStop(.4,`hsla(${p.hue},100%,50%,${alpha*.5})`);
+    grad.addColorStop(1,`hsla(${p.hue},100%,50%,0)`);
+    bgCtx.fillStyle=grad;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.size*4,0,Math.PI*2);bgCtx.fill();
+    bgCtx.fillStyle=`hsla(${p.hue},100%,90%,${alpha})`;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.size,0,Math.PI*2);bgCtx.fill();
+  });
+}
+function drawBgNeonGrid(){
+  const w=bgCanvas.width,h=bgCanvas.height;
+  bgCtx.clearRect(0,0,w,h);
+  bgTime+=.01;
+  const horizon=h*.55,vanishX=w*.5;
+  bgCtx.strokeStyle='rgba(255,0,110,0.5)';bgCtx.lineWidth=1;bgCtx.shadowColor='#ff006e';bgCtx.shadowBlur=8;
+  const lineCount=20;
+  for(let i=0;i<lineCount;i++){
+    const t=(i/lineCount+(bgTime*.1)%1)%1;
+    const y=horizon+Math.pow(t,2)*(h-horizon);
+    bgCtx.strokeStyle=`rgba(255,0,110,${t*.8})`;
+    bgCtx.beginPath();bgCtx.moveTo(0,y);bgCtx.lineTo(w,y);bgCtx.stroke();
+  }
+  bgCtx.strokeStyle='rgba(0,212,255,0.5)';bgCtx.shadowColor='#00d4ff';
+  const vLines=24;
+  for(let i=-vLines/2;i<=vLines/2;i++){
+    const topX=vanishX+i*2;
+    const bottomX=vanishX+i*(w/vLines)*3;
+    bgCtx.strokeStyle=`rgba(0,212,255,${.3+Math.abs(i/vLines)*.4})`;
+    bgCtx.beginPath();bgCtx.moveTo(topX,horizon);bgCtx.lineTo(bottomX,h);bgCtx.stroke();
+  }
+  bgCtx.shadowBlur=0;
+  const sunGrad=bgCtx.createRadialGradient(vanishX,horizon,0,vanishX,horizon,200);
+  sunGrad.addColorStop(0,'rgba(255,0,255,0.4)');sunGrad.addColorStop(.5,'rgba(255,0,110,0.2)');sunGrad.addColorStop(1,'rgba(0,0,0,0)');
+  bgCtx.fillStyle=sunGrad;bgCtx.fillRect(0,0,w,h);
+  for(let i=0;i<50;i++){
+    const x=(i*137.5)%w;const y=(i*73.3)%(horizon-20);
+    const tw=(Math.sin(bgTime*2+i)+1)/2;
+    bgCtx.fillStyle=`rgba(255,255,255,${tw*.6})`;bgCtx.fillRect(x,y,1,1);
+  }
+}
+function drawBgAuroraWaves(){
+  const w=bgCanvas.width,h=bgCanvas.height;
+  bgCtx.clearRect(0,0,w,h);
+  bgTime+=.005;
+  for(let i=0;i<80;i++){
+    const x=(i*137.5)%w;const y=(i*73.3)%h;
+    const tw=(Math.sin(bgTime*3+i)+1)/2;
+    bgCtx.fillStyle=`rgba(255,255,255,${tw*.5})`;bgCtx.beginPath();bgCtx.arc(x,y,.8,0,Math.PI*2);bgCtx.fill();
+  }
+  bgParticles.forEach(p=>{
+    p.phase+=p.speed;
+    bgCtx.beginPath();
+    const baseY=p.y;bgCtx.moveTo(0,baseY);
+    for(let x=0;x<=w;x+=10){
+      const wave1=Math.sin(x*.003+p.phase)*p.amp;
+      const wave2=Math.sin(x*.007+p.phase*1.3)*p.amp*.5;
+      const wave3=Math.sin(x*.001+p.phase*.7)*p.amp*1.5;
+      bgCtx.lineTo(x,baseY+wave1+wave2+wave3);
+    }
+    bgCtx.lineTo(w,h);bgCtx.lineTo(0,h);bgCtx.closePath();
+    const grad=bgCtx.createLinearGradient(0,baseY-p.width,0,baseY+p.width);
+    grad.addColorStop(0,`hsla(${p.hue},100%,60%,0)`);
+    grad.addColorStop(.5,`hsla(${p.hue},100%,60%,.15)`);
+    grad.addColorStop(1,`hsla(${p.hue},100%,60%,0)`);
+    bgCtx.fillStyle=grad;bgCtx.fill();
+  });
+}
+function drawBgEmberSparks(){
+  const w=bgCanvas.width,h=bgCanvas.height;
+  bgCtx.fillStyle='rgba(10,5,5,0.15)';bgCtx.fillRect(0,0,w,h);
+  bgParticles.forEach(p=>{
+    p.x+=p.vx+Math.sin(bgTime+p.y*.01)*.3;p.y+=p.vy;p.life+=.005;
+    if(p.y<-20||p.life>p.maxLife){p.x=Math.random()*w;p.y=h+Math.random()*50;p.life=0;p.vy=-Math.random()*1.5-.3;p.vx=(Math.random()-.5)*.8}
+    const lifeRatio=1-(p.life/p.maxLife);
+    const alpha=lifeRatio*.9;const size=p.size*lifeRatio;
+    const grad=bgCtx.createRadialGradient(p.x,p.y,0,p.x,p.y,size*6);
+    grad.addColorStop(0,`hsla(${p.hue},100%,60%,${alpha})`);
+    grad.addColorStop(.3,`hsla(${p.hue},100%,50%,${alpha*.5})`);
+    grad.addColorStop(1,`hsla(${p.hue},100%,40%,0)`);
+    bgCtx.fillStyle=grad;bgCtx.beginPath();bgCtx.arc(p.x,p.y,size*6,0,Math.PI*2);bgCtx.fill();
+    bgCtx.fillStyle=`hsla(${p.hue+20},100%,80%,${alpha})`;bgCtx.beginPath();bgCtx.arc(p.x,p.y,size,0,Math.PI*2);bgCtx.fill();
+  });
+  const bottomGrad=bgCtx.createLinearGradient(0,h-100,0,h);
+  bottomGrad.addColorStop(0,'rgba(255,80,0,0)');
+  bottomGrad.addColorStop(1,`rgba(255,80,0,${.1+Math.sin(bgTime)*.05})`);
+  bgCtx.fillStyle=bottomGrad;bgCtx.fillRect(0,h-100,w,100);
+  bgTime+=.01;
+}
+function drawBgCosmicNebula(){
+  const w=bgCanvas.width,h=bgCanvas.height;
+  bgCtx.clearRect(0,0,w,h);
+  bgTime+=.003;
+  bgParticles.filter(p=>p.type==='cloud').forEach(p=>{
+    p.phase+=p.drift;
+    const x=p.x+Math.sin(p.phase)*50;const y=p.y+Math.cos(p.phase*.7)*30;
+    const grad=bgCtx.createRadialGradient(x,y,0,x,y,p.r);
+    grad.addColorStop(0,`hsla(${p.hue},80%,50%,.18)`);
+    grad.addColorStop(.5,`hsla(${p.hue},80%,40%,.08)`);
+    grad.addColorStop(1,`hsla(${p.hue},80%,30%,0)`);
+    bgCtx.fillStyle=grad;bgCtx.beginPath();bgCtx.arc(x,y,p.r,0,Math.PI*2);bgCtx.fill();
+  });
+  bgParticles.filter(p=>p.type==='star').forEach(p=>{
+    p.twinkle+=p.twinkleSpeed;
+    const tw=(Math.sin(p.twinkle)+1)/2;
+    const alpha=p.alpha*(.3+tw*.7);
+    bgCtx.fillStyle=`hsla(${starHue},80%,85%,${alpha})`;
+    bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.size,0,Math.PI*2);bgCtx.fill();
+    if(p.size>1.2&&tw>.8){bgCtx.fillStyle=`hsla(${starHue},80%,85%,${alpha*.3})`;bgCtx.beginPath();bgCtx.arc(p.x,p.y,p.size*3,0,Math.PI*2);bgCtx.fill()}
+  });
+  if(Math.random()<.003){const sx=Math.random()*w;const sy=Math.random()*h*.5;bgCtx.strokeStyle='rgba(255,255,255,0.8)';bgCtx.lineWidth=1.5;bgCtx.beginPath();bgCtx.moveTo(sx,sy);bgCtx.lineTo(sx+80,sy+40);bgCtx.stroke()}
+}
+function bgLoop(){
+  switch(currentBgAnim){
+    case 'goldDust':drawBgGoldDust();break;
+    case 'neonGrid':drawBgNeonGrid();break;
+    case 'auroraWaves':drawBgAuroraWaves();break;
+    case 'emberSparks':drawBgEmberSparks();break;
+    case 'cosmicNebula':drawBgCosmicNebula();break;
+  }
+  requestAnimationFrame(bgLoop);
+}
+function setBgAnimation(id){currentBgAnim=id;lobbySettings.bgAnimation=id;bgCtx.clearRect(0,0,bgCanvas.width,bgCanvas.height);initBgParticles()}
+window.addEventListener('resize',resizeBgCanvas);
+resizeBgCanvas();
+bgLoop();
+
+// ==================== SCREENS ====================
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  $(id).classList.add('active');
+  if(id==='game')$('chatFab').classList.add('show');
+  else $('chatFab').classList.remove('show');
+}
+
+// ==================== LOBBY ====================
+function initLobby(){renderColorPicker();renderPlayersList()}
+function switchLobbyTab(name){
+  document.querySelectorAll('#lobby .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#lobby .tab-content').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  $('tab-'+name).classList.add('active');
+  if(name==='chat')chatUnread=0,updateChatBadge();
+}
+function renderColorPicker(){
+  const usedColors=lobbyPlayers.map(p=>p.color);
+  const cp=$('colorPick');cp.innerHTML='';
+  PLAYER_COLORS.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.className='color-dot'+(i===selectedColorIdx?' selected':'');
+    d.style.background=c;d.style.color=c;
+    if(usedColors.includes(c))d.style.opacity=.3;
+    d.onclick=()=>{if(!usedColors.includes(c)){selectedColorIdx=i;renderColorPicker()}};
+    cp.appendChild(d);
+  });
+}
+function addPlayer(){
+  const nameInput=$('newPlayerName');
+  const ageInput=$('newPlayerAge');
+  const name=nameInput.value.trim();
+  let age=parseInt(ageInput.value);
+  if(!name){toast('Введите имя','danger');return}
+  if(isNaN(age)||age<5||age>99){toast('Возраст: 5-99','danger');return}
+  if(lobbyPlayers.length>=8){toast('Максимум 8','danger');return}
+  const usedColors=lobbyPlayers.map(p=>p.color);
+  let color=PLAYER_COLORS[selectedColorIdx];
+  if(usedColors.includes(color))color=PLAYER_COLORS.find(c=>!usedColors.includes(c));
+  lobbyPlayers.push({id:Date.now()+rngInt(0,9999),name,age,color,peerId:null});
+  nameInput.value='';
+  ageInput.value=Math.min(99,age+Math.floor(Math.random()*5));
+  selectedColorIdx=(selectedColorIdx+1)%PLAYER_COLORS.length;
+  renderColorPicker();renderPlayersList();
+  if(isHost&&roomCode)broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings});
+}
+function removePlayer(id){
+  lobbyPlayers=lobbyPlayers.filter(p=>p.id!==id);
+  renderColorPicker();renderPlayersList();
+  if(isHost&&roomCode)broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings});
+}
+function renderPlayersList(){
+  const list=$('playersList');list.innerHTML='';
+  lobbyPlayers.forEach((p,i)=>{
+    const el=document.createElement('div');
+    el.className='player-item';
+    el.style.animationDelay=(i*0.05)+'s';
+    el.innerHTML=`<div class="player-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div><div class="player-info"><div class="player-name">${p.name}${p.remote?' 🌐':''}</div><div class="player-age">🎂 ${p.age}</div></div><button class="player-remove" onclick="removePlayer(${p.id})">×</button>`;
+    list.appendChild(el);
+  });
+}
+function selectOption(key,el){
+  el.parentElement.querySelectorAll('.option-card').forEach(c=>c.classList.remove('selected'));
+  el.classList.add('selected');
+  lobbySettings[key]=el.dataset.value;
+  if(isHost&&roomCode)broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings});
+}
+function toggleSwitch(el){el.classList.toggle('on');lobbySettings[el.dataset.key]=el.classList.contains('on');if(isHost&&roomCode)broadcast({type:'state_sync',roomCode,hostId:myPeerId,players:lobbyPlayers,settings:lobbySettings})}
+
+// ==================== CHAT ====================
+function renderEmojiPickers(){
+  ['lobbyEmojiPicker','ingameEmojiPicker'].forEach(id=>{
+    const p=$(id);if(!p)return;
+    p.innerHTML='';
+    EMOJIS.forEach(e=>{
+      const s=document.createElement('span');
+      s.textContent=e;
+      s.onclick=()=>{
+        const input=id.startsWith('lobby')?$('lobbyChatInput'):$('ingameChatInput');
+        input.value+=e;input.focus();
+        p.classList.remove('show');
+      };
+      p.appendChild(s);
+    });
+  });
+}
+function toggleEmojiPicker(which){
+  const p=$(which+'EmojiPicker');
+  p.classList.toggle('show');
+}
+function parseColorCommand(text){
+  // \color <name>
+  const m=text.match(/^\\color\s+(.+)$/i);
+  if(!m)return null;
+  const name=m[1].trim().toLowerCase();
+  if(COLOR_HUES[name]!==undefined)return COLOR_HUES[name];
+  return null;
+}
+function sendLobbyChat(){
+  const input=$('lobbyChatInput');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  const hue=parseColorCommand(text);
+  if(hue!==null){
+    setStarHue(hue);
+    broadcast({type:'color_cmd',hue});
+    addChatMessage('lobby','⭐','Цвет звёзд изменён',true,true);
+    return;
+  }
+  addChatMessage('lobby',myPlayerName||'Я',text,true);
+  broadcast({type:'chat',author:myPlayerName||'Я',text});
+}
+function sendIngameChat(){
+  const input=$('ingameChatInput');
+  const text=input.value.trim();
+  if(!text)return;
+  input.value='';
+  const hue=parseColorCommand(text);
+  if(hue!==null){
+    setStarHue(hue);
+    broadcast({type:'color_cmd',hue});
+    addChatMessage('ingame','⭐','Цвет звёзд изменён',true,true);
+    return;
+  }
+  addChatMessage('ingame',myPlayerName||'Я',text,true);
+  broadcast({type:'ingame_chat',author:myPlayerName||'Я',text});
+}
+function addChatMessage(which,author,text,isSelf=false,isSystem=false){
+  const container=$(which==='lobby'?'lobbyChatMessages':'ingameChatMessages');
+  if(!container)return;
+  const msg=document.createElement('div');
+  msg.className='chat-msg'+(isSelf?' self':'')+(isSystem?' system':'');
+  if(isSystem){
+    msg.textContent=text;
+  }else{
+    msg.innerHTML=`<div class="chat-msg-author" style="color:${isSelf?'var(--accent1)':'#aaa'}">${author}</div><div>${escapeHtml(text)}</div>`;
+  }
+  container.appendChild(msg);
+  container.scrollTop=container.scrollHeight;
+  // Keep only last 100 messages
+  while(container.children.length>100)container.removeChild(container.firstChild);
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleIngameChat(){
+  $('ingameChat').classList.toggle('show');
+  if($('ingameChat').classList.contains('show')){chatUnread=0;updateChatBadge()}
+}
+function updateChatBadge(){
+  const b=$('chatBadge');
+  if(chatUnread>0){b.style.display='block';b.textContent=chatUnread>9?'9+':chatUnread}
+  else b.style.display='none';
+}
+
+// ==================== SETTINGS ====================
+function initSettings(){
+  const grid=$('themeGrid');grid.innerHTML='';
+  THEMES.forEach(t=>{
+    const d=document.createElement('div');
+    d.className='theme-preview'+(lobbySettings.theme===t.id?' selected':'');
+    d.style.background=t.bg;
+    d.textContent=t.name;
+    d.onclick=()=>{lobbySettings.theme=t.id;applyTheme(t.id);initSettings()};
+    grid.appendChild(d);
+  });
+  const bgGrid=$('bgAnimGrid');bgGrid.innerHTML='';
+  const bgPreviews={goldDust:'linear-gradient(135deg,#1a1a2e,#2a1f0a)',neonGrid:'linear-gradient(135deg,#0f0c29,#302b63)',auroraWaves:'linear-gradient(135deg,#0a1929,#1a3a52)',emberSparks:'linear-gradient(135deg,#2c0a0a,#4a1515)',cosmicNebula:'linear-gradient(135deg,#0a0a1f,#1a0a2e)'};
+  BG_ANIMATIONS.forEach(a=>{
+    const d=document.createElement('div');
+    d.className='bg-anim-preview'+(lobbySettings.bgAnimation===a.id?' selected':'');
+    d.style.background=bgPreviews[a.id];
+    d.innerHTML=`<div class="anim-icon">${a.icon}</div><div>${a.name}</div>`;
+    d.onclick=()=>{lobbySettings.bgAnimation=a.id;setBgAnimation(a.id);initSettings()};
+    bgGrid.appendChild(d);
+  });
+  $('langSelect').value=currentLang;
+  // Sound sliders
+  $('masterVolume').value=soundSettings.master;
+  $('masterVolVal').textContent=soundSettings.master+'%';
+}
+function switchSettingsTab(name){
+  document.querySelectorAll('#settings .tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('#settings .tab-content').forEach(t=>t.classList.remove('active'));
+  event.target.classList.add('active');
+  $('stab-'+name).classList.add('active');
+}
+function applyTheme(id){document.body.className='';if(id!=='obsidian')document.body.classList.add('theme-'+id)}
+function updateVolume(type,val){
+  soundSettings.master=parseInt(val);
+  $('masterVolVal').textContent=val+'%';
+}
+function toggleSound(el){
+  el.classList.toggle('on');
+  soundSettings[el.dataset.key]=el.classList.contains('on');
+}
+
+// ==================== FIRST PLAYER DETERMINATION ====================
+async function determineFirstPlayer(players){
+  return new Promise(async (resolve)=>{
+    let contenders=[...players];
+    let round=1;
+    
+    const showRollUI=()=>{
+      const html=`
+        <h2 class="modal-title">🎲 Определение первого игрока</h2>
+        <div class="modal-text">Раунд ${round}. Бросьте кубики — у кого больше, тот ходит первым.</div>
+        <div class="roll-players" id="rollPlayers"></div>
+        <div class="modal-actions">
+          <button class="btn" id="rollBtn" onclick="window._doRoll()">🎲 Бросить кубики</button>
+        </div>
+      `;
+      showModal(html);
+      renderRollPlayers(contenders,{});
+    };
+    
+    const renderRollPlayers=(list,results)=>{
+      const c=$('rollPlayers');if(!c)return;
+      c.innerHTML='';
+      list.forEach(p=>{
+        const r=results[p.id];
+        const el=document.createElement('div');
+        el.className='roll-player'+(r?'':' current');
+        el.innerHTML=`
+          <div class="player-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div>
+          <div style="flex:1;font-weight:600">${p.name}</div>
+          ${r?`<div class="roll-dice"><div class="mini-die">${r.d1}</div><div class="mini-die">${r.d2}</div></div><div class="roll-sum">${r.sum}</div>`:'<div style="color:var(--text-dim);font-size:12px">ожидает...</div>'}
+        `;
+        c.appendChild(el);
+      });
+    };
+    
+    window._doRoll=async()=>{
+      $('rollBtn').disabled=true;
+      const results={};
+      for(const p of contenders){
+        const d1=rngInt(1,6),d2=rngInt(1,6);
+        results[p.id]={d1,d2,sum:d1+d2};
+        renderRollPlayers(contenders,results);
+        await new Promise(r=>setTimeout(r,600));
+      }
+      const maxSum=Math.max(...Object.values(results).map(r=>r.sum));
+      const winners=contenders.filter(p=>results[p.id].sum===maxSum);
+      await new Promise(r=>setTimeout(r,800));
+      
+      if(winners.length===1){
+        // We have a winner
+        const w=winners[0];
+        const c=$('rollPlayers');
+        c.querySelectorAll('.roll-player').forEach(el=>{
+          if(el.querySelector('.roll-sum')?.textContent==String(results[w.id].sum)){
+            el.classList.add('winner');
+          }
+        });
+        await new Promise(r=>setTimeout(r,1200));
+        hideModal();
+        resolve(w);
+      }else{
+        // Tie-break
+        toast(`Ничья (${maxSum})! Перебросываем...`);
+        contenders=winners;
+        round++;
+        await new Promise(r=>setTimeout(r,800));
+        showRollUI();
+      }
+    };
+    
+    showRollUI();
+  });
+}
+
+// ==================== START GAME ====================
+async function startGame(){
+  if(lobbyPlayers.length<1){toast('Добавьте игрока','danger');return}
+  G.settings={...lobbySettings};
+  G.cells=JSON.parse(JSON.stringify(BOARD_STANDARD));
+  G.cells.forEach(c=>{c.owner_id=null;c.houses=0;c.mortgaged=false});
+  
+  // Determine first player via dice roll
+  const firstPlayer = await determineFirstPlayer(lobbyPlayers);
+  
+  // Build order: start with first player, then sort rest by chosen rule
+  let rest=lobbyPlayers.filter(p=>p.id!==firstPlayer.id);
+  if(G.settings.turnOrder==='ALPHABETICAL')rest.sort((a,b)=>a.name.localeCompare(b.name,'ru'));
+  else rest.sort((a,b)=>a.age-b.age);
+  const ordered=[firstPlayer,...rest];
+  
+  G.players=ordered.map(p=>({
+    id:p.id,name:p.name,age:p.age,color:p.color,cash:1500,position:0,
+    inJail:false,jailTurns:0,bankrupt:false,properties:[],getGoJailCard:0,
+  }));
+  
+  G.currentPlayerIdx=0;
+  G.phase='playing';
+  G.consecutiveDoubles=0;
+  G.chanceDeck=shuffle([...CHANCE_CARDS,...CHANCE_CARDS]);
+  G.chestDeck=shuffle([...CHEST_CARDS,...CHEST_CARDS]);
+  G.housesAvailable=32;G.hotelsAvailable=12;
+  G.secretMode=false;G.secretUsed=false;
+  
+  applyTheme(G.settings.theme);
+  setBgAnimation(G.settings.bgAnimation);
+  showScreen('game');
+  renderBoard();renderSidePanel();updateTurnInfo();
+  saveGame();
+  toast('Игра началась! Первый ход: '+G.players[0].name,'success');
+  setupSecretMode();
+}
+
+function currentPlayer(){return G.players[G.currentPlayerIdx]}
+function nextActivePlayer(){
+  let i=G.currentPlayerIdx;
+  do{i=(i+1)%G.players.length;if(!G.players[i].bankrupt)return i}while(i!==G.currentPlayerIdx);
+  return -1;
+}
+
+// ==================== SECRET MODE ====================
+let pressStart=0,pressTimer=null;
+function setupSecretMode(){
+  const wrap=$('boardWrap');
+  wrap.addEventListener('pointerdown',(e)=>{
+    if(e.target.closest('.cell,.token,.board-center,.game-top-bar'))return;
+    pressStart=Date.now();
+    pressTimer=setTimeout(()=>{
+      // Long press detected
+      if(!G.secretUsed){
+        G.secretMode=!G.secretMode;
+        if(G.secretMode){
+          console.log('%c🎰 [SECRET] Lucky Bastard Protocol ACTIVATED','color:gold;font-weight:bold;font-size:14px');
+          console.log('%c01001000 01000001 01001000 01000001','color:gold');
+        }else{
+          console.log('%c🎰 [SECRET] Protocol DEACTIVATED','color:gray');
+        }
+      }
+      pressStart=0;
+    },1500);
+  });
+  wrap.addEventListener('pointerup',()=>{clearTimeout(pressTimer);pressStart=0});
+  wrap.addEventListener('pointerleave',()=>{clearTimeout(pressTimer);pressStart=0});
+}
+function checkSecretAutoDeactivate(){
+  if(G.secretMode&&currentPlayer()&&currentPlayer().cash>=3000){
+    G.secretMode=false;
+    console.log('%c🎰 [SECRET] Auto-deactivated (cash >= 3000)','color:gray');
+  }
+}
+// Weighted dice for secret mode
+function secretWeightedDice(white1Range,white2Range,desiredAvoid,desiredHit){
+  // Returns [d1,d2] with bias
+  let d1=rngInt(1,6),d2=rngInt(1,6);
+  if(desiredHit!==null&&desiredHit!==undefined){
+    // 60% chance to hit exact sum
+    if(rng()<0.6){
+      const target=desiredHit;
+      const combos=[];
+      for(let a=1;a<=6;a++)for(let b=1;b<=6;b++)if(a+b===target)combos.push([a,b]);
+      if(combos.length>0){const pick=combos[rngInt(0,combos.length-1)];d1=pick[0];d2=pick[1]}
+    }
+  }
+  if(desiredAvoid&&desiredAvoid.length>0){
+    // 50% reroll if we land on danger
+    for(let attempt=0;attempt<3;attempt++){
+      const sum=d1+d2;
+      const newPos=(currentPlayer().position+sum)%G.cells.length;
+      if(desiredAvoid.includes(newPos)&&rng()<0.5){
+        d1=rngInt(1,6);d2=rngInt(1,6);
+      }else break;
+    }
+  }
+  return [d1,d2];
+}
+
+// ==================== BOARD RENDER ====================
+function renderBoard(){
+  const board=$('board');
+  board.querySelectorAll('.cell,.token').forEach(e=>e.remove());
+  const cells=G.cells;
+  cells.forEach((c,idx)=>{
+    const el=document.createElement('div');
+    el.className='cell';el.dataset.idx=idx;
+    let left,top,width,height;
+    const cellSize=100/11;
+    if(idx===0){left=0;top=100-cellSize*1.2;width=cellSize*1.2;height=cellSize*1.2;el.classList.add('corner')}
+    else if(idx>=1&&idx<=9){left=cellSize*1.2+(idx-1)*((100-cellSize*2.4)/9);top=100-cellSize;width=(100-cellSize*2.4)/9;height=cellSize}
+    else if(idx===10){left=100-cellSize*1.2;top=100-cellSize*1.2;width=cellSize*1.2;height=cellSize*1.2;el.classList.add('corner')}
+    else if(idx>=11&&idx<=19){const i=idx-11;left=100-cellSize;top=100-cellSize*1.2-(i+1)*((100-cellSize*2.4)/9);width=cellSize;height=(100-cellSize*2.4)/9}
+    else if(idx===20){left=100-cellSize*1.2;top=0;width=cellSize*1.2;height=cellSize*1.2;el.classList.add('corner')}
+    else if(idx>=21&&idx<=29){const i=idx-21;left=100-cellSize*1.2-(i+1)*((100-cellSize*2.4)/9);top=0;width=(100-cellSize*2.4)/9;height=cellSize}
+    else if(idx===30){left=0;top=0;width=cellSize*1.2;height=cellSize*1.2;el.classList.add('corner')}
+    else if(idx>=31&&idx<=39){const i=idx-31;left=0;top=cellSize*1.2+i*((100-cellSize*2.4)/9);width=cellSize;height=(100-cellSize*2.4)/9}
+    el.style.left=left+'%';el.style.top=top+'%';el.style.width=width+'%';el.style.height=height+'%';
+    let colorBar='';
+    if(c.color_group)colorBar=`<div class="cell-color" style="background:${COLOR_GROUPS[c.color_group].grad}"></div>`;
+    let icon='';
+    if(c.type==='START')icon='➡️';else if(c.type==='JAIL')icon='🔒';else if(c.type==='FREE_PARKING')icon='🅿️';else if(c.type==='GO_TO_JAIL')icon='👮';else if(c.type==='CHANCE')icon='❓';else if(c.type==='CHEST')icon='💰';else if(c.type==='TAX')icon='💸';else if(c.type==='RAILROAD')icon='🚂';else if(c.type==='UTILITY')icon='💡';
+    el.innerHTML=`${colorBar}<div class="cell-name">${icon?icon+' ':''}${c.name}</div>${c.buy_price?`<div class="cell-price">${fmt(c.buy_price)}</div>`:''}<div class="cell-tokens"></div>`;
+    if(c.owner_id!=null){const owner=G.players.find(p=>p.id===c.owner_id);if(owner){el.style.boxShadow=`inset 0 0 0 2px ${owner.color}`}}
+    if(c.mortgaged)el.style.opacity=.5;
+    if(c.houses>0){
+      const tokDiv=el.querySelector('.cell-tokens');
+      if(c.houses===5)tokDiv.innerHTML='<div style="position:absolute;bottom:2px;right:2px;width:10px;height:10px;background:linear-gradient(135deg,#ff0040,#cc0033);border-radius:2px"></div>';
+      else{let dots='';for(let i=0;i<c.houses;i++)dots+='<div style="position:absolute;bottom:2px;right:'+(2+i*6)+'px;width:5px;height:5px;background:linear-gradient(135deg,#00ff88,#00cc66);border-radius:1px"></div>';tokDiv.innerHTML=dots}
+    }
+    el.onclick=()=>showCellInfo(idx);
+    board.appendChild(el);
+  });
+  renderTokens();
+}
+function renderTokens(){
+  const board=$('board');
+  board.querySelectorAll('.token').forEach(e=>e.remove());
+  const byPos={};
+  G.players.forEach(p=>{if(p.bankrupt)return;if(!byPos[p.position])byPos[p.position]=[];byPos[p.position].push(p)});
+  Object.entries(byPos).forEach(([pos,players])=>{
+    players.forEach((p,i)=>{
+      const cell=board.querySelector(`.cell[data-idx="${pos}"]`);if(!cell)return;
+      const t=document.createElement('div');t.className='token';
+      t.style.background=p.color;t.style.color=p.color;
+      t.textContent=p.name[0].toUpperCase();
+      const offsets=[[25,25],[65,25],[25,65],[65,65],[45,45],[25,45],[65,45],[45,25]];
+      const [ox,oy]=offsets[i%offsets.length];
+      t.style.left=ox+'%';t.style.top=oy+'%';t.style.transform='translate(-50%,-50%)';
+      if(p.inJail){t.style.opacity=.6;t.style.boxShadow='0 0 10px #ff0040'}
+      cell.querySelector('.cell-tokens').appendChild(t);
+    });
+  });
+}
+
+// ==================== SIDE PANEL ====================
+function renderSidePanel(){
+  const panel=$('sidePanel');panel.innerHTML='';
+  G.players.forEach((p,i)=>{
+    const card=document.createElement('div');
+    card.className='player-card'+(i===G.currentPlayerIdx?' active':'')+(p.bankrupt?' bankrupt':'');
+    const props=p.properties.map(pid=>{const c=G.cells[pid];const grad=c.color_group?COLOR_GROUPS[c.color_group].grad:'linear-gradient(135deg,#666,#888)';let marker='';if(c.houses>0)marker=c.houses===5?'🏨':c.houses;return`<div class="prop-dot" style="background:${grad}" title="${c.name}">${marker?`<span class="house-count">${marker}</span>`:''}</div>`}).join('');
+    card.innerHTML=`<div class="player-card-top"><div class="player-card-avatar" style="background:${p.color}">${p.name[0].toUpperCase()}</div><div class="player-card-name">${p.name}${p.inJail?' 🔒':''}${p.bankrupt?' 💀':''}</div></div><div class="player-card-cash ${p.cash<0?'negative':''}">${fmt(p.cash)}</div><div class="player-props">${props||'<span style="font-size:11px;color:var(--text-dim)">Нет собственности</span>'}</div>`;
+    panel.appendChild(card);
+  });
+}
+function updateTurnInfo(){
+  const p=currentPlayer();if(!p)return;
+  $('currentPlayerName').textContent=p.name;
+  $('currentPlayerName').style.color=p.color;
+  let status='';
+  if(p.bankrupt)status='Банкрот';
+  else if(p.inJail)status=`В тюрьме (ход ${p.jailTurns}/3)`;
+  else status='Готов к броску';
+  $('currentPlayerStatus').textContent=status;
+  const btn=$('mainAction');
+  if(p.bankrupt){btn.textContent='⏭';btn.disabled=false}
+  else if(p.inJail){btn.textContent='🎲 Дубль=выход';btn.disabled=false}
+  else{btn.textContent='🎲 Бросить';btn.disabled=false}
+}
+
+// ==================== DICE ====================
+function renderDice(values,special){
+  const area=$('diceArea');area.innerHTML='';
+  values.forEach((v,i)=>{
+    const d=document.createElement('div');
+    d.className='dice'+(special&&i===values.length-1?' special':'');
+    const patterns={1:[4],2:[2,6],3:[2,4,6],4:[0,2,6,8],5:[0,2,4,6,8],6:[0,2,3,5,6,8]};
+    const dots=patterns[v]||[];
+    for(let j=0;j<9;j++){const cell=document.createElement('div');cell.className='dice-cell'+(dots.includes(j)?' dot':'');d.appendChild(cell)}
+    area.appendChild(d);
+  });
+}
+async function rollDice(){
+  const count=G.settings.diceMode==='SPEED'?3:2;
+  let values=[];
+  
+  // Secret mode manipulation
+  if(G.secretMode&&count===2){
+    const p=currentPlayer();
+    const dangerCells=[];
+    const freeCheap=[];
+    for(let s=2;s<=12;s++){
+      const pos=(p.position+s)%G.cells.length;
+      const c=G.cells[pos];
+      if(c.owner_id!=null&&c.owner_id!==p.id){
+        const rent=calculateRent(c,[Math.ceil(s/2),Math.floor(s/2)]);
+        if(rent>=150&&p.cash<rent+200)dangerCells.push(pos);
+      }
+      if(c.type==='STREET'&&c.owner_id==null&&c.buy_price<=200&&p.cash>=c.buy_price)freeCheap.push({pos,sum:s});
+    }
+    if(freeCheap.length>0&&rng()<0.5){
+      const pick=freeCheap[rngInt(0,freeCheap.length-1)];
+      values=secretWeightedDice(1,6,dangerCells,pick.sum);
+    }else if(dangerCells.length>0){
+      values=secretWeightedDice(1,6,dangerCells,null);
+    }else{
+      values=[rngInt(1,6),rngInt(1,6)];
+    }
+  }else{
+    for(let i=0;i<count;i++)values.push(rngInt(1,6));
+  }
+  
+  // Animation
+  renderDice(values);
+  const area=$('diceArea');
+  area.querySelectorAll('.dice').forEach(d=>d.classList.add('rolling'));
+  await new Promise(r=>setTimeout(r,1500));
+  area.querySelectorAll('.dice').forEach(d=>{d.classList.remove('rolling');d.classList.add('landed')});
+  if(soundSettings.dice&&soundSettings.master>0)playBeep(400,.1);
+  await new Promise(r=>setTimeout(r,400));
+  area.querySelectorAll('.dice').forEach(d=>d.classList.remove('landed'));
+  return values;
+}
+function playBeep(freq,dur){
+  try{
+    const ctx=new (window.AudioContext||window.webkitAudioContext)();
+    const osc=ctx.createOscillator();const gain=ctx.createGain();
+    osc.connect(gain);gain.connect(ctx.destination);
+    osc.frequency.value=freq;osc.type='sine';
+    gain.gain.setValueAtTime(soundSettings.master/400,ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+dur);
+    osc.start();osc.stop(ctx.currentTime+dur);
+  }catch(e){}
+}
+
+// ==================== GAME FLOW ====================
+async function mainAction(){
+  const p=currentPlayer();if(!p)return;
+  if(p.bankrupt){endTurn();return}
+  $('mainAction').disabled=true;
+  if(p.inJail){await handleJailTurn(p);return}
+  const values=await rollDice();
+  const sum=values.reduce((a,b)=>a+b,0);
+  const isDouble=values.length>=2&&values[0]===values[1];
+  if(isDouble)G.consecutiveDoubles++;else G.consecutiveDoubles=0;
+  if(G.consecutiveDoubles>=3){toast('Три дубля! В тюрьму!','danger');G.consecutiveDoubles=0;await goToJail(p);endTurn();return}
+  await movePlayerForward(p,sum,true);
+  await handleLanding(p,values);
+  if(isDouble&&!p._justLeftJail){toast('Дубль! Ещё раз','success');$('mainAction').disabled=false}
+  else endTurn();
+  p._justLeftJail=false;
+  checkSecretAutoDeactivate();
+}
+async function handleJailTurn(p){
+  const values=await rollDice();
+  const isDouble=values[0]===values[1];
+  if(isDouble){toast('Дубль! Свобода!','success');p.inJail=false;p.jailTurns=0;p._justLeftJail=true;const sum=values.reduce((a,b)=>a+b,0);await movePlayerForward(p,sum,true);await handleLanding(p,values);endTurn()}
+  else{p.jailTurns++;if(p.jailTurns>=3){toast('3 хода. Штраф $50','danger');chargePlayer(p,50);p.inJail=false;p.jailTurns=0;const sum=values.reduce((a,b)=>a+b,0);await movePlayerForward(p,sum,true);await handleLanding(p,values)}else toast(`Не дубль. Ещё ${3-p.jailTurns} хода`);endTurn()}
+}
+async function movePlayerForward(p,steps,canPassGo){
+  const oldPos=p.position;
+  for(let i=0;i<steps;i++){
+    p.position=(p.position+1)%G.cells.length;
+    renderTokens();
+    if(canPassGo&&p.position===0&&oldPos!==0){creditPlayer(p,200);toast(`${p.name} через Старт! +$200`,'success')}
+    await new Promise(r=>setTimeout(r,180));
+  }
+}
+async function movePlayerTo(p,targetPos,collectGo){
+  const oldPos=p.position;
+  while(p.position!==targetPos){p.position=(p.position+1)%G.cells.length;if(collectGo&&p.position===0&&p.position!==oldPos)creditPlayer(p,200);renderTokens();await new Promise(r=>setTimeout(r,150))}
+}
+async function goToJail(p){p.position=10;p.inJail=true;p.jailTurns=0;renderTokens();renderSidePanel();toast(`${p.name} в тюрьму!`,'danger')}
+
+async function handleLanding(p,values){
+  const cell=G.cells[p.position];
+  if(cell.type==='STREET'||cell.type==='RAILROAD'||cell.type==='UTILITY'){
+    if(cell.owner_id==null)await showBuyModal(p,cell);
+    else if(cell.owner_id!==p.id){
+      if(cell.mortgaged){toast('Участок заложен');return}
+      const rent=calculateRent(cell,values);
+      await showRentModal(p,cell,rent);
+    }else toast('Ваша собственность');
+  }else if(cell.type==='TAX'){chargePlayer(p,cell.base_rent);toast(`Налог: ${fmt(cell.base_rent)}`,'danger')}
+  else if(cell.type==='CHANCE'){
+    let card=G.chanceDeck.shift();G.chanceDeck.push(card);
+    // Secret mode: rig deck if cash low
+    if(G.secretMode&&p.cash<300&&rng()<0.8){
+      const positive=G.chanceDeck.filter(c=>c.positive);
+      if(positive.length>0)card=positive[rngInt(0,positive.length-1)];
+    }
+    await showCardModal('Шанс',card,p);
+  }else if(cell.type==='CHEST'){
+    let card=G.chestDeck.shift();G.chestDeck.push(card);
+    if(G.secretMode&&p.cash<300&&rng()<0.8){
+      const positive=G.chestDeck.filter(c=>c.positive);
+      if(positive.length>0)card=positive[rngInt(0,positive.length-1)];
+    }
+    await showCardModal('Казна',card,p);
+  }else if(cell.type==='GO_TO_JAIL')await goToJail(p);
+  else if(cell.type==='JAIL')toast('В гостях в тюрьме');
+  else if(cell.type==='FREE_PARKING'){
+    if(G.settings.freeParkingJackpot){creditPlayer(p,100);toast('Парковка! +$100','success')}
+    else toast('Парковка. Ничего')
+  }
+  renderBoard();renderSidePanel();checkBankruptcy(p);checkVictory();saveGame();
+}
+function calculateRent(cell,values){
+  if(cell.type==='RAILROAD'){const owner=G.players.find(p=>p.id===cell.owner_id);const count=owner.properties.filter(pid=>G.cells[pid].type==='RAILROAD').length;return[0,25,50,100,200][count]}
+  if(cell.type==='UTILITY'){const owner=G.players.find(p=>p.id===cell.owner_id);const count=owner.properties.filter(pid=>G.cells[pid].type==='UTILITY').length;const diceSum=values?values.slice(0,2).reduce((a,b)=>a+b,0):7;return diceSum*(count===1?4:10)}
+  if(cell.type==='STREET'){
+    const rent=cell.rent_matrix[cell.houses];
+    if(cell.houses===0){const owner=G.players.find(p=>p.id===cell.owner_id);const groupCells=G.cells.filter(c=>c.color_group===cell.color_group);if(groupCells.every(c=>c.owner_id===owner.id))return rent*2}
+    return rent;
+  }
+  return 0;
+}
+
+// ==================== MODALS ====================
+function showModal(html){$('modal').innerHTML=html;$('modalBackdrop').classList.add('active')}
+function hideModal(){$('modalBackdrop').classList.remove('active')}
+
+async function showBuyModal(player,cell){
+  return new Promise(resolve=>{
+    const colorBar=cell.color_group?`<div style="width:100%;height:20px;border-radius:8px;background:${COLOR_GROUPS[cell.color_group].grad};margin-bottom:10px"></div>`:'';
+    const rentHtml=cell.type==='STREET'?`<div class="rent-table"><div class="rent-row"><span>Базовая</span><span>${fmt(cell.rent_matrix[0])}</span></div><div class="rent-row"><span>1 дом</span><span>${fmt(cell.rent_matrix[1])}</span></div><div class="rent-row"><span>2 дома</span><span>${fmt(cell.rent_matrix[2])}</span></div><div class="rent-row"><span>3 дома</span><span>${fmt(cell.rent_matrix[3])}</span></div><div class="rent-row"><span>4 дома</span><span>${fmt(cell.rent_matrix[4])}</span></div><div class="rent-row"><span>Отель</span><span>${fmt(cell.rent_matrix[5])}</span></div></div>`:'';
+    const auctionMode=G.settings.auction;
+    const auctionBtn = auctionMode!=='BUY_ONLY'?`<button class="btn secondary" onclick="startAuction(${cell.id})">🔨 На аукцион</button>`:'';
+    showModal(`<h2 class="modal-title">${cell.name}</h2>${colorBar}<div class="property-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Цена:</span><strong style="color:var(--accent1)">${fmt(cell.buy_price)}</strong></div>${cell.type==='STREET'?`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Дом:</span><span>${fmt(cell.house_price)}</span></div>`:''}${rentHtml}</div><div class="modal-text">Баланс: <strong style="color:var(--success)">${fmt(player.cash)}</strong></div><div class="modal-actions"><button class="btn" ${player.cash<cell.buy_price?'disabled':''} onclick="buyProperty(${player.id},${cell.id})">💰 Купить</button>${auctionBtn}<button class="btn ghost" onclick="skipBuy()">✖</button></div>`);
+    window._buyResolve=resolve;
+  });
+}
+window.buyProperty=(pid,cid)=>{const p=G.players.find(x=>x.id===pid);const c=G.cells[cid];p.cash-=c.buy_price;c.owner_id=p.id;p.properties.push(cid);hideModal();toast(`${p.name} купил ${c.name}`,'success');renderBoard();renderSidePanel();if(window._buyResolve){window._buyResolve();window._buyResolve=null}};
+window.skipBuy=()=>{hideModal();toast('Отказ от покупки');if(window._buyResolve){window._buyResolve();window._buyResolve=null}};
+
+// ==================== AUCTION ====================
+window.startAuction=(cellId)=>{
+  hideModal();
+  const cell=G.cells[cellId];
+  const auctioneer=currentPlayer();
+  let currentBid=Math.floor(cell.buy_price*0.5);
+  let currentBidder=null;
+  let bidders=G.players.filter(p=>!p.bankrupt&&p.id!==auctioneer.id);
+  let passedCount=0;
+  
+  const showAuctionUI=()=>{
+    const bidderList=bidders.map(b=>`<div style="padding:6px 10px;background:rgba(255,255,255,0.04);border-radius:8px;margin-bottom:4px;display:flex;justify-content:space-between"><span style="color:${b.color}">${b.name}</span><span>${fmt(b.cash)}</span></div>`).join('');
+    showModal(`
+      <h2 class="modal-title">🔨 Аукцион: ${cell.name}</h2>
+      <div class="auction-card">
+        <div style="text-align:center;font-size:12px;color:var(--text-dim);margin-bottom:4px">Аукционер: <strong style="color:${auctioneer.color}">${auctioneer.name}</strong></div>
+        ${G.settings.auction==='AUCTION_BANK'?'<div style="text-align:center;font-size:11px;color:var(--text-dim);margin-bottom:6px">💰 Деньги идут в БАНК</div>':'<div style="text-align:center;font-size:11px;color:var(--text-dim);margin-bottom:6px">💰 Деньги идут АУКЦИОНЕРУ</div>'}
+        <div class="auction-bid">${fmt(currentBid)}</div>
+        ${currentBidder?`<div style="text-align:center;font-size:12px;color:var(--text-dim)">Лидер: <strong style="color:${currentBidder.color}">${currentBidder.name}</strong></div>`:'<div style="text-align:center;font-size:12px;color:var(--text-dim)">Ставки не приняты</div>'}
+      </div>
+      <div style="margin-bottom:10px"><div style="font-size:12px;color:var(--text-dim);margin-bottom:6px">Участники:</div>${bidderList}</div>
+      <div class="auction-buttons">
+        <button class="btn" onclick="auctionBid(10)">+10$</button>
+        <button class="btn" onclick="auctionBid(50)">+50$</button>
+        <button class="btn secondary" onclick="auctionBidCustom()">Своя ставка</button>
+        <button class="btn ghost" onclick="auctionPass()">Пас</button>
+      </div>
+    `);
+  };
+  
+  window.auctionBid=(amount)=>{
+    const p=currentPlayer();
+    if(p.cash<currentBid+amount){toast('Недостаточно средств','danger');return}
+    currentBid+=amount;
+    currentBidder=p;
+    passedCount=0;
+    bidders=[...bidders.filter(b=>b.id!==p.id)];
+    if(bidders.length===0){finishAuction();return}
+    // Pass to next bidder
+    advanceAuctionTurn();
+  };
+  window.auctionBidCustom=()=>{
+    const val=parseInt(prompt('Ваша ставка (мин. '+fmt(currentBid+1)+'):'));
+    if(isNaN(val)||val<=currentBid){toast('Неверная ставка','danger');return}
+    const p=currentPlayer();
+    if(p.cash<val){toast('Недостаточно средств','danger');return}
+    currentBid=val;currentBidder=p;passedCount=0;
+    bidders=[...bidders.filter(b=>b.id!==p.id)];
+    if(bidders.length===0){finishAuction();return}
+    advanceAuctionTurn();
+  };
+  window.auctionPass=()=>{
+    passedCount++;
+    const p=currentPlayer();
+    bidders=bidders.filter(b=>b.id!==p.id);
+    if(bidders.length===0||(currentBidder&&bidders.length===0)){finishAuction();return}
+    advanceAuctionTurn();
+  };
+  
+  const advanceAuctionTurn=()=>{
+    // Find next bidder in turn order
+    const allNonBankrupt=G.players.filter(p=>!p.bankrupt);
+    let idx=G.currentPlayerIdx;
+    let found=false;
+    for(let i=0;i<allNonBankrupt.length;i++){
+      idx=(idx+1)%allNonBankrupt.length;
+      if(bidders.find(b=>b.id===allNonBankrupt[idx].id)){
+        G.currentPlayerIdx=idx;
+        found=true;break;
+      }
+    }
+    if(!found){finishAuction();return}
+    renderSidePanel();updateTurnInfo();
+    showAuctionUI();
+  };
+  
+  const finishAuction=()=>{
+    hideModal();
+    if(currentBidder){
+      currentBidder.cash-=currentBid;
+      cell.owner_id=currentBidder.id;
+      currentBidder.properties.push(cellId);
+      if(G.settings.auction==='AUCTION_BANK'){
+        toast(`${currentBidder.name} выиграл за ${fmt(currentBid)} (→ Банк)`,'success');
+      }else{
+        auctioneer.cash+=currentBid;
+        toast(`${currentBidder.name} выиграл за ${fmt(currentBid)} (→ ${auctioneer.name})`,'success');
+      }
+    }else{
+      toast('Аукцион не состоялся. Клетка свободна');
+    }
+    renderBoard();renderSidePanel();
+    if(window._buyResolve){window._buyResolve();window._buyResolve=null}
+  };
+  
+  // Start with auctioneer setting initial bid
+  G.currentPlayerIdx=G.players.findIndex(p=>p.id===auctioneer.id);
+  renderSidePanel();updateTurnInfo();
+  showAuctionUI();
+};
+
+async function showRentModal(player,cell,rent){
+  const owner=G.players.find(p=>p.id===cell.owner_id);
+  return new Promise(resolve=>{
+    showModal(`<h2 class="modal-title">Оплата ренты</h2><div class="property-card"><div class="property-card-header"><div class="property-color-bar" style="background:${cell.color_group?COLOR_GROUPS[cell.color_group].grad:'#666'}"></div><div><div class="property-name">${cell.name}</div><div class="property-owner">Владелец: <span style="color:${owner.color}">${owner.name}</span></div></div></div><div style="text-align:center;padding:16px;font-size:28px;font-weight:700;color:var(--danger)">${fmt(rent)}</div></div><div class="modal-text">Баланс: <strong>${fmt(player.cash)}</strong></div><div class="modal-actions"><button class="btn" onclick="payRent(${player.id},${cell.id},${rent})">💸 Оплатить</button></div>`);
+    window._rentResolve=resolve;
+  });
+}
+window.payRent=(pid,cid,amount)=>{const p=G.players.find(x=>x.id===pid);const owner=G.players.find(x=>x.id===G.cells[cid].owner_id);p.cash-=amount;owner.cash+=amount;hideModal();toast(`${p.name} → ${fmt(amount)} → ${owner.name}`);renderSidePanel();if(window._rentResolve){window._rentResolve();window._rentResolve=null}};
+
+async function showCardModal(type,card,player){
+  return new Promise(resolve=>{
+    const icon=type==='Шанс'?'❓':'💰';
+    showModal(`<h2 class="modal-title">${icon} ${type}</h2><div class="property-card" style="text-align:center;padding:24px"><div style="font-size:15px;line-height:1.5">${card.text}</div></div><div class="modal-actions"><button class="btn" onclick="applyCard()">OK</button></div>`);
+    window._cardEffect=()=>card.effect(player);
+    window._cardResolve=resolve;
+  });
+}
+window.applyCard=()=>{hideModal();if(window._cardEffect){window._cardEffect();window._cardEffect=null}renderBoard();renderSidePanel();if(window._cardResolve){window._cardResolve();window._cardResolve=null}};
+
+function showCellInfo(idx){
+  const c=G.cells[idx];
+  if(c.type!=='STREET'&&c.type!=='RAILROAD'&&c.type!=='UTILITY'){toast(c.name);return}
+  const owner=c.owner_id!=null?G.players.find(p=>p.id===c.owner_id):null;
+  const colorBar=c.color_group?`<div style="width:100%;height:20px;border-radius:8px;background:${COLOR_GROUPS[c.color_group].grad};margin-bottom:10px"></div>`:'';
+  const rentHtml=c.type==='STREET'?`<div class="rent-table"><div class="rent-row ${c.houses===0?'current':''}"><span>Базовая</span><span>${fmt(c.rent_matrix[0])}</span></div><div class="rent-row ${c.houses===1?'current':''}"><span>1 дом</span><span>${fmt(c.rent_matrix[1])}</span></div><div class="rent-row ${c.houses===2?'current':''}"><span>2 дома</span><span>${fmt(c.rent_matrix[2])}</span></div><div class="rent-row ${c.houses===3?'current':''}"><span>3 дома</span><span>${fmt(c.rent_matrix[3])}</span></div><div class="rent-row ${c.houses===4?'current':''}"><span>4 дома</span><span>${fmt(c.rent_matrix[4])}</span></div><div class="rent-row ${c.houses===5?'current':''}"><span>Отель</span><span>${fmt(c.rent_matrix[5])}</span></div></div>`:'';
+  showModal(`<h2 class="modal-title">${c.name}</h2>${colorBar}<div class="property-card"><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Цена:</span><strong>${fmt(c.buy_price)}</strong></div>${c.type==='STREET'?`<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Дом:</span><span>${fmt(c.house_price)}</span></div>`:''}<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Владелец:</span><strong style="color:${owner?owner.color:'var(--text-dim)'}">${owner?owner.name:'Свободно'}</strong></div><div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Улучшения:</span><span>${c.houses===5?'Отель':c.houses+' домов'}</span></div>${c.mortgaged?'<div style="color:var(--danger)">🔒 В ЗАЛОГЕ</div>':''}${rentHtml}</div><div class="modal-actions"><button class="btn secondary" onclick="hideModal()">Закрыть</button></div>`);
+}
+
+function creditPlayer(p,amount){p.cash+=amount;renderSidePanel()}
+function chargePlayer(p,amount){p.cash-=amount;renderSidePanel()}
+
+function checkBankruptcy(p){
+  if(p.cash<0){
+    p.properties.forEach(pid=>{const c=G.cells[pid];if(c.houses>0){const refund=c.houses===5?(c.house_price||200)*2.5:c.houses*(c.house_price||100)*0.5;p.cash+=refund;if(c.houses===5)G.hotelsAvailable++;else G.housesAvailable+=c.houses;c.houses=0}});
+    if(p.cash<0)p.properties.forEach(pid=>{const c=G.cells[pid];if(!c.mortgaged){c.mortgaged=true;p.cash+=c.buy_price*0.5}});
+    if(p.cash<0){
+      p.bankrupt=true;
+      const creditor=currentPlayer();
+      p.properties.forEach(pid=>{const c=G.cells[pid];c.owner_id=null;c.houses=0;c.mortgaged=false});
+      p.properties=[];
+      toast(`${p.name} обанкротился!`,'danger');
+      renderBoard();renderSidePanel();
+    }
+  }
+}
+function checkVictory(){const alive=G.players.filter(p=>!p.bankrupt);if(alive.length===1)showVictory(alive[0])}
+function showVictory(winner){
+  G.phase='ended';
+  const totalCapital=winner.cash+winner.properties.reduce((s,pid)=>s+G.cells[pid].buy_price,0);
+  const totalBuildings=winner.properties.reduce((s,pid)=>s+G.cells[pid].houses,0);
+  $('victoryStats').innerHTML=`<div class="stat-row"><span class="stat-label">Победитель:</span><span class="stat-value" style="color:${winner.color}">${winner.name}</span></div><div class="stat-row"><span class="stat-label">Капитал:</span><span class="stat-value">${fmt(totalCapital)}</span></div><div class="stat-row"><span class="stat-label">Наличные:</span><span class="stat-value">${fmt(winner.cash)}</span></div><div class="stat-row"><span class="stat-label">Участков:</span><span class="stat-value">${winner.properties.length}</span></div><div class="stat-row"><span class="stat-label">Построек:</span><span class="stat-value">${totalBuildings}</span></div>`;
+  showScreen('victory');launchConfetti();
+}
+function launchConfetti(){const c=$('confetti');c.innerHTML='';const colors=['#FFD700','#FF006E','#00D4FF','#00FF88','#FFA500','#A55EEA'];for(let i=0;i<100;i++){const p=document.createElement('div');p.className='confetti';p.style.left=Math.random()*100+'%';p.style.background=colors[Math.floor(Math.random()*colors.length)];p.style.animationDuration=(2+Math.random()*3)+'s';p.style.animationDelay=Math.random()*2+'s';p.style.width=(6+Math.random()*8)+'px';p.style.height=(6+Math.random()*8)+'px';p.style.borderRadius=Math.random()>.5?'50%':'2px';c.appendChild(p)}}
+
+function endTurn(){
+  const next=nextActivePlayer();
+  if(next===-1){checkVictory();return}
+  G.currentPlayerIdx=next;
+  G.consecutiveDoubles=0;
+  renderSidePanel();updateTurnInfo();saveGame();
+}
+
+function saveGame(){try{localStorage.setItem('monopoly_save',JSON.stringify(G))}catch(e){}}
+function loadSavedGame(){
+  const s=localStorage.getItem('monopoly_save');
+  if(!s){toast('Нет сохранения','danger');return}
+  try{G=JSON.parse(s);applyTheme(G.settings.theme);if(G.settings.bgAnimation)setBgAnimation(G.settings.bgAnimation);showScreen('game');renderBoard();renderSidePanel();updateTurnInfo();toast('Игра загружена','success');setupSecretMode()}catch(e){toast('Ошибка','danger')}
+}
+function exitGame(){if(confirm('Выйти из игры? Прогресс сохранится.')){showScreen('menu')}}
+
+function showRules(){showModal(`<h2 class="modal-title">📖 Правила</h2><div class="modal-text" style="max-height:60vh;overflow-y:auto"><p><strong>Цель:</strong> Разорить соперников.</p><p><strong>Ход:</strong> Бросайте кубики и двигайтесь.</p><p><strong>Покупка:</strong> Попав на свободную — купите или откажитесь.</p><p><strong>Рента:</strong> Чужая клетка — платите.</p><p><strong>Дубль:</strong> Ещё раз. 3 дубля — тюрьма.</p><p><strong>Первый ход:</strong> Все бросают 2 кубика, у кого больше — ходит первым.</p><p><strong>Чат:</strong> Команда <code>\\color золото</code> меняет цвет звёзд.</p></div><div class="modal-actions"><button class="btn" onclick="hideModal()">OK</button></div>`)}
+
+// ==================== INIT ====================
+initLobby();
+initSettings();
+applyTheme('obsidian');
+setBgAnimation(lobbySettings.bgAnimation);
+renderEmojiPickers();
+applyI18n();
+
+$('newPlayerName').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer()});
+$('newPlayerAge').addEventListener('keydown',e=>{if(e.key==='Enter')addPlayer()});
+$('modalBackdrop').addEventListener('click',e=>{if(e.target===$('modalBackdrop'))hideModal()});
+document.addEventListener('click',e=>{
+  if(!e.target.closest('.emoji-btn')&&!e.target.closest('.emoji-picker')){
+    document.querySelectorAll('.emoji-picker').forEach(p=>p.classList.remove('show'));
+  }
+});
+
+// Cleanup on unload
+window.addEventListener('beforeunload',()=>{
+  if(roomCode)broadcast({type:'player_left',peerId:myPeerId});
+  if(channel)channel.close();
+});
+</script>
+</body>
+</html>
